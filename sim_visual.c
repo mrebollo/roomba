@@ -169,6 +169,29 @@ void visualize(){
     printf("No history available for visualization\n");
     return;
   }
+  
+  // Detectar si stdout es una terminal real
+  if (!isatty(STDOUT_FILENO)) {
+    // No es terminal: mostrar solo el último frame sin interactividad
+    printf("\n========================================\n");
+    printf("        VISUALIZACIÓN FINAL (ASCII)\n");
+    printf("========================================\n\n");
+    
+    char view[WORLDSIZE][WORLDSIZE];
+    for(int i = 0; i < map.nrow; i++)
+      for(int j = 0; j < map.ncol; j++)
+        view[i][j] = map.cells[i][j];
+    
+    int last_tick = (timer < 1) ? 0 : (timer-1);
+    print_path(view, hist, last_tick);
+    
+    printf("\n========================================\n");
+    printf("Archivo map.pgm guardado con trayectoria\n");
+    printf("Archivos log.csv y stats.csv generados\n");
+    printf("========================================\n\n");
+    return;
+  }
+  
   g_stop_vis = 0;
   void (*prev)(int) = signal(SIGINT, sigint_vis_handler);
   // Configurar terminal en modo no canónico

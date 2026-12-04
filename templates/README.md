@@ -17,7 +17,31 @@ Bienvenido al simulador Roomba. Este directorio contiene todo lo necesario para 
   - `noobs.pgm` - Mapa simple sin obstáculos (ideal para empezar)
   - `random1.pgm`, `random3.pgm`, `random5.pgm` - Obstáculos aleatorios dispersos
   - `walls1.pgm`, `walls2.pgm`, `walls3.pgm`, `walls4.pgm` - Muros verticales/horizontales
-- En cualquier momento puedes generar mapas adicionales las herramientas proporcionadas el `tools`. 
+
+### Herramientas (carpeta `tools/`)
+La carpeta `tools/` contiene utilidades para ayudarte en el desarrollo:
+
+**Compilables desde aquí:**
+- **`validate`** - Validador de código antes de entregar
+  - Uso: `./tools/validate`
+  - Verifica sintaxis, estructura y cumplimiento de reglas
+
+- **`myscore`** - Calculador de puntuación local
+  - Uso: `./tools/myscore stats.csv` (después de ejecutar tu programa)
+  - Calcula tu puntuación usando el mismo sistema que la competición
+
+**Precompiladas (binarias):**
+- **`generate`** - Generador de nuevos mapas de prueba
+  - Uso: `cd tools && ./generate`
+  - Crea mapas aleatorios en la carpeta `maps/`
+
+- **`viewmap`** - Visualizador de mapas en ASCII
+  - Uso: `./tools/viewmap maps/nombre_mapa.pgm`
+  - Muestra el contenido de un mapa en la terminal
+
+- **`visualize`** - Reproductor de animaciones
+  - Uso: `./tools/visualize log.csv`
+  - Muestra la trayectoria del robot paso a paso
 
 
 ## Inicio Rápido

@@ -243,6 +243,10 @@ void run() {
     config.on_start();
   while (!sim_should_stop && timer < config.exec_time)
     config.exec_beh();
+  
+  // Ejecutar la función de finalización
+  if (config.on_stop)
+    config.on_stop();
 }
 
 /**

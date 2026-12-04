@@ -2,8 +2,8 @@
 
 Guía completa para preparar, desarrollar y entregar tu código para la competición.
 
-**Versión:** 1.0  
-**Fecha:** Diciembre 2025
+**Versión:** 1.1  
+**Fecha:** Diciembre 2026
 
 ---
 
@@ -31,11 +31,30 @@ main.c
 ```
 
 **Recibirás un paquete de distribución (`dist/`) que incluye:**
-- `simula.h` - API del simulador
-- `simula.o` - Biblioteca precompilada
-- `myscore` - Herramienta de autoevaluación
-- `map.pgm` - Mapa de ejemplo para pruebas
-- Instrucciones de compilación
+
+**Núcleo del simulador:**
+- `simula.h` - API del simulador (consultar para detalles de funciones)
+- `simula.o` - Biblioteca precompilada (Linux, no modificar)
+- `Makefile` - Sistema de compilación automático
+
+**Mapas de Prueba:**
+- `maps/` - Carpeta con 8 mapas precompilados para entrenar
+  - `noobs.pgm` - Sin obstáculos (ideal para empezar)
+  - `random*.pgm` - Obstáculos aleatorios
+  - `walls*.pgm` - Patrones de muros
+
+**Herramientas (carpeta `tools/`):**
+
+*Compilables localmente (si deseas modificar):*
+- `validate.c` - Validador de código antes de entregar
+- `myscore.c` + `libscore.c/h` - Calculador de puntuación
+
+*Precompiladas (binarias, usa como están):*
+- `generate` - Generador de nuevos mapas aleatorios
+- `viewmap` - Visualizador de mapas en formato ASCII
+- `visualize` - Reproductor de trayectorias (logs)
+- `validate` - Binario compilado del validador
+- `myscore` - Binario compilado del calculador
 
 **Tu entrega solo debe contener:**
 - **Un único archivo:** `main.c`
@@ -246,9 +265,122 @@ Sugerencias de mejora:
 
 ---
 
-## 4. Validación Antes de Entregar
+## 4. Otras Herramientas Útiles
 
-### 4.1 Herramienta validate
+Además de `myscore`, tienes otras herramientas compilables y precompiladas para ayudarte:
+
+### 4.1 generate - Generador de Mapas Aleatorios
+
+**¿Qué hace?** Crea nuevos mapas de prueba con diferentes configuraciones
+
+**Cómo usar:**
+```bash
+cd tools
+./generate
+cd ..
+```
+
+**Genera:** Nuevos mapas en `maps/` con names como `random_*.pgm`, `walls_*.pgm`
+
+**Cuándo usar:**
+- Para entrenar con más variedad de escenarios
+- Para comprobar cómo se adapta tu código a mapas nuevos
+- Antes de la entrega final, para probar robustez
+
+### 4.2 viewmap - Visualizador de Mapas
+
+**¿Qué hace?** Muestra el contenido de un mapa en formato ASCII en la terminal
+
+**Cómo usar:**
+```bash
+./tools/viewmap maps/noobs.pgm
+```
+
+**Salida:**
+```
+Width: 20, Height: 15
+###################
+#     1  2  1      #
+#  #####  #####   #
+#  #   #  #   #   #
+#B #   #  #   #   #
+#  #####  #####   #
+#    1  2  1      #
+###################
+```
+
+**Leyenda:**
+- `#` = Muro/obstáculo
+- `B` = Base (posición inicial)
+- `0-5` = Nivel de suciedad en esa celda
+- ` ` = Celda limpia y libre
+
+**Cuándo usar:**
+- Para entender la estructura de un mapa antes de probar
+- Para depuración: ver dónde está la suciedad
+- Para aprender patrones de mapas
+
+### 4.3 visualize - Reproductor de Trayectorias
+
+**¿Qué hace?** Reproduce paso a paso la trayectoria que siguió tu robot
+
+**Cómo usar:**
+```bash
+./tools/visualize log.csv
+```
+
+**Controles interactivos:**
+- **Espacio** - Pausa/continúa animación
+- **S** - Siguiente frame (cuando está en pausa)
+- **Q** - Salir
+
+**Salida (ejemplo):**
+```
+Frame: 42/1000  Battery: 850/1000  Cleaned: 15 cells
+Position: (10, 8)  Heading: 1.57rad (90°)
+
+###################
+#     .  .  .      #
+#  #####..#####   #
+#  #   # @#   #   #
+#B #   #  #   #   #
+#  #####  #####   #
+#    1  2  1      #
+###################
+Legend: @ = robot, . = visited
+```
+
+**Cuándo usar:**
+- Para entender qué está haciendo el robot
+- Para depuración: ver dónde se queda atrapado
+- Para visualizar si está limpiando correctamente
+- Para análisis final antes de competir
+
+### 4.4 Recomendación de Workflow
+
+```bash
+# 1. Generar mapas de prueba
+cd tools && ./generate && cd ..
+
+# 2. Compilar y ejecutar tu código
+make
+./roomba maps/random1.pgm
+
+# 3. Visualizar lo que hizo el robot
+./tools/visualize log.csv
+
+# 4. Ver puntuación local
+./tools/myscore stats.csv
+
+# 5. Validar antes de entregar
+./tools/validate .
+```
+
+---
+
+## 5. Validación Antes de Entregar
+
+### 5.1 Herramienta validate
 
 Antes de entregar, **SIEMPRE** valida tu código con:
 
@@ -256,7 +388,7 @@ Antes de entregar, **SIEMPRE** valida tu código con:
 ./tools/validate .
 ```
 
-### 4.2 Qué Verifica validate
+### 5.2 Qué Verifica validate
 
 La herramienta comprueba:
 
@@ -276,7 +408,7 @@ La herramienta comprueba:
 4. **Conformidad de API:**
    - Usa solo funciones permitidas
 
-### 4.3 Ejemplo de Salida Correcta
+### 5.3 Ejemplo de Salida Correcta
 
 ```
 Roomba Code Validator
@@ -299,7 +431,7 @@ Summary: 5 passed, 0 warnings, 0 failed
 Validation PASSED - Code is ready for competition!
 ```
 
-### 4.4 Errores Comunes y Soluciones
+### 5.4 Errores Comunes y Soluciones
 
 **Error: "No .c source file found"**
 ```bash
@@ -328,9 +460,9 @@ cat compile.log
 
 ---
 
-## 5. Estrategias de Desarrollo
+## 6. Estrategias de Desarrollo
 
-### 5.1 Desarrollo Iterativo
+### 6.1 Desarrollo Iterativo
 
 **Fase 1: Funcionalidad Básica** (Objetivo: 30-40 puntos)
 - Movimiento simple (avanzar y girar)
@@ -354,7 +486,7 @@ cat compile.log
 - Gestión predictiva de batería
 - Minimización de movimientos redundantes
 
-### 5.2 Algoritmos Recomendados
+### 6.2 Algoritmos Recomendados
 
 **Exploración:**
 - **Wall-following (seguir paredes):** Simple y efectivo
@@ -390,7 +522,7 @@ while (diferencia < -M_PI) diferencia += 2*M_PI;
 rmb_turn(diferencia);
 ```
 
-### 5.3 Depuración Local
+### 6.3 Depuración Local
 
 **Usar visualización:**
 ```c
@@ -415,9 +547,9 @@ void cyclic_behav() {
 
 ---
 
-## 6. Optimización de Métricas
+## 7. Optimización de Métricas
 
-### 6.1 Maximizar Cobertura
+### 7.1 Maximizar Cobertura
 
 **Objetivo:** Visitar >90% del mapa
 
@@ -440,7 +572,7 @@ void cyclic_behav() {
 }
 ```
 
-### 6.2 Maximizar Eficiencia de Limpieza
+### 7.2 Maximizar Eficiencia de Limpieza
 
 **Objetivo:** >2.5% de eficiencia
 
@@ -457,7 +589,7 @@ while (rmb_ifr() > 0) {
 }
 ```
 
-### 6.3 Conservar Batería
+### 7.3 Conservar Batería
 
 **Objetivo:** Mantener >40% de batería media
 
@@ -478,7 +610,7 @@ if (rob.battery < bateria_necesaria) {
 }
 ```
 
-### 6.4 Mejorar Calidad de Movimiento
+### 7.4 Mejorar Calidad de Movimiento
 
 **Objetivo:** >90% de movimientos sin colisión
 
@@ -513,9 +645,9 @@ void cyclic_behav() {
 
 ---
 
-## 7. Errores Comunes
+## 8. Errores Comunes
 
-### 7.1 Errores de Compilación
+### 8.1 Errores de Compilación
 
 **Error:** `undefined reference to 'rmb_awake'`
 ```bash
@@ -530,7 +662,7 @@ gcc main.c simula.o -lm -o roomba
 ls -la simula.h
 ```
 
-### 7.2 Errores de Ejecución
+### 8.2 Errores de Ejecución
 
 **Segmentation fault:**
 - Arrays con índices fuera de rango
@@ -547,7 +679,7 @@ ls -la simula.h
 - Bucles innecesariamente largos
 - Cálculos complejos en cada ciclo
 
-### 7.3 Errores de Lógica
+### 8.3 Errores de Lógica
 
 **Robot no se mueve:**
 ```c
@@ -579,7 +711,7 @@ if (rmb_at_base()) {
 
 ---
 
-## 8. Checklist Pre-Entrega
+## 9. Checklist Pre-Entrega
 
 Antes de entregar, verifica:
 
@@ -596,7 +728,7 @@ Antes de entregar, verifica:
 
 ---
 
-## 9. FAQ Participantes
+## 10. FAQ Participantes
 
 ### P1: ¿Puedo usar código de los ejemplos?
 **R:** Sí, los ejemplos en `samples/` son de referencia libre. Pero debes entenderlos y adaptarlos.
@@ -630,15 +762,15 @@ Antes de entregar, verifica:
 
 ---
 
-## 10. Recursos Adicionales
+## 11. Recursos Adicionales
 
-### 10.1 Documentación
+### 11.1 Documentación
 
 - **Manual del Usuario:** `docs/user/MANUAL_USUARIO.md`
 - **Ejemplos de código:** `samples/ejemplo*.c`
 - **Ejercicios:** `samples/ejercicio*.c`
 
-### 10.2 Herramientas
+### 11.2 Herramientas
 
 - **myscore:** Autoevaluación local con puntuación detallada
 - **validate:** Pre-validación de entrega antes de enviar
@@ -650,7 +782,7 @@ Antes de entregar, verifica:
 
 ---
 
-## 11. Contacto
+## 12. Contacto
 
 Para consultas:
 - **Reglas de la competición:** Lee `RULES.md`
@@ -659,7 +791,7 @@ Para consultas:
 
 ---
 
-## 12. Consejos Finales
+## 13. Consejos Finales
 
 1. **Empieza simple:** Código básico que funcione es mejor que código complejo que falla
 2. **Itera:** Mejora incrementalmente basándote en `myscore`
@@ -676,4 +808,4 @@ Para consultas:
 
 **¡Mucha suerte en la competición!**
 
-**Sistema de competición IPR-GIIROB-ETSINF-UPV | Diciembre 2025**
+**Sistema de competición IPR-GIIROB-ETSINF-UPV | Diciembre 2026**

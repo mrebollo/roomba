@@ -43,6 +43,10 @@ $(TARGET): $(SOURCES) simula.h
 	$(CC) $(SOURCES) $(CFLAGS) -o $(TARGET)
 	@echo "Roomba standalone project compiled successfully"
 
+# Run simulation
+run: $(TARGET)
+	./$(TARGET)
+
 # Build with debug symbols
 debug: $(SOURCES) simula.h
 	$(CC) $(SOURCES) $(CFLAGS) $(DEBUG_FLAGS) -o $(TARGET)
@@ -98,45 +102,59 @@ doc-clean:
 	@$(MAKE) -C docs clean
 
 # Distribution target - Create standalone package
-dist: lib
+dist: lib tools
 	@echo "Creating standalone distribution package..."
+	@echo ""
+	
+	# Paso 1: Generar mapas de prueba
+	@echo "[1/5] Generating test maps..."
+	@./tools/generate >/dev/null 2>&1 || echo "⚠ Note: maps already exist or generation skipped"
+	
+	# Paso 2: Preparar directorio dist
+	@echo "[2/5] Preparing distribution directories..."
 	@mkdir -p dist/maps dist/tools
 	
-	# Copiar plantilla base
+	# Paso 3: Copiar plantilla base (incluye templates/tools/Makefile)
+	@echo "[3/5] Copying templates..."
 	@cp -r templates/* dist/ 2>/dev/null || true
 	
-	# Copiar binarios y cabeceras del simulador
-	@cp simula.o dist/
-	@cp simula.h dist/
-	
-	# Copiar mapas
+	# Paso 4: Copiar biblioteca y binarios del simulador
+	@echo "[4/5] Copying simulator library and tools..."
+	@cp simula.o simula.h dist/
 	@cp maps/*.pgm dist/maps/ 2>/dev/null || true
+	@cp tools/generate tools/viewmap tools/visualize tools/validate tools/myscore dist/tools/ 2>/dev/null || true
 	
-	# Copiar herramientas (solo fuentes y makefile, excluyendo binarios y carpeta maps interna)
-	@rsync -av --exclude='generate' --exclude='viewmap' --exclude='validate' \
-		--exclude='myscore' --exclude='visualize' --exclude='*.o' \
-		--exclude='maps' --exclude='.DS_Store' \
-		tools/ dist/tools/
+	# Paso 5: Copiar archivos autocontenidos (compilables por estudiantes)
+	@echo "[5/5] Copying standalone source files..."
+	@cp tools/validate.c tools/myscore.c tools/libscore.c tools/libscore.h tools/scoring.conf dist/tools/
 	
-	# Copiar documentación
-	@cp competition/STANDALONE_GUIDE.md dist/ 2>/dev/null || echo "Warning: STANDALONE_GUIDE.md not found"
-	@cp docs/user/manual_usuario.pdf dist/MANUAL_USUARIO.pdf 2>/dev/null || echo "Warning: manual_usuario.pdf not found (run 'make doc' first?)"
+	# Copiar documentación opcional
+	@cp competition/STANDALONE_GUIDE.md dist/ 2>/dev/null || true
+	@cp docs/user/manual_usuario.pdf dist/MANUAL_USUARIO.pdf 2>/dev/null || echo "Note: User manual PDF not available (run 'make doc' first)"
 	
 	@echo ""
 	@echo "=========================================="
-	@echo "  Standalone Package Created"
+	@echo "  ✓ Standalone Package Created"
 	@echo "=========================================="
+	@echo ""
 	@echo "Location: dist/"
+	@echo "Size:     $$(du -sh dist/ | cut -f1)"
 	@echo ""
 	@echo "Contents:"
-	@ls -lh dist/ | tail -n +2
+	@echo "  dist/main.c              - Student code template"
+	@echo "  dist/simula.o            - Precompiled library (Linux)"
+	@echo "  dist/simula.h            - API documentation"
+	@echo "  dist/Makefile            - Build system"
+	@echo "  dist/maps/               - Test maps (precompiled)"
+	@echo "  dist/tools/              - Utility tools"
+	@echo "    - Binary tools: generate, viewmap, visualize, validate, myscore"
+	@echo "    - Compilable: validate.c, myscore.c, libscore.*"
 	@echo ""
-	@echo "To create distributable archive:"
-	@echo "  tar -czf roomba-standalone.tar.gz dist/"
-	@echo "  zip -r roomba-standalone.zip dist/"
+	@echo "Next steps:"
+	@echo "  1. Create archive: tar -czf roomba-standalone.tar.gz dist/"
+	@echo "  2. Or ZIP archive: zip -r roomba-standalone.zip dist/"
+	@echo "  3. Clean: make dist-clean"
 	@echo ""
-	@echo "To clean distribution package:"
-	@echo "  make dist-clean"
 
 dist-clean:
 	@echo "Cleaning distribution package..."
