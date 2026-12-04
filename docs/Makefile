@@ -21,8 +21,8 @@ api:
 user:
 	@echo "Generating User Manual PDF..."
 	@if [ -f user/manual_usuario.tex ]; then \
-		cd user && pdflatex manual_usuario.tex > /dev/null 2>&1 && \
-		pdflatex manual_usuario.tex > /dev/null 2>&1 && \
+		cd user && pdflatex -interaction=nonstopmode manual_usuario.tex > /dev/null 2>&1 && \
+		pdflatex -interaction=nonstopmode manual_usuario.tex > /dev/null 2>&1 && \
 		rm -f *.aux *.log *.out *.toc *.fdb_latexmk *.fls *.synctex.gz *.bbl *.blg *.idx *.ilg *.ind *.lof *.lot; \
 		echo "[OK] User manual generated: user/manual_usuario.pdf"; \
 	else \
@@ -33,8 +33,8 @@ user:
 developer:
 	@echo "Generating Developer Manual PDF..."
 	@if [ -f developer/manual_desarrollador.tex ]; then \
-		cd developer && pdflatex manual_desarrollador.tex > /dev/null 2>&1 && \
-		pdflatex manual_desarrollador.tex > /dev/null 2>&1 && \
+		cd developer && pdflatex -interaction=nonstopmode manual_desarrollador.tex > /dev/null 2>&1 && \
+		pdflatex -interaction=nonstopmode manual_desarrollador.tex > /dev/null 2>&1 && \
 		rm -f *.aux *.log *.out *.toc *.fdb_latexmk *.fls *.synctex.gz *.bbl *.blg *.idx *.ilg *.ind *.lof *.lot; \
 		echo "[OK] Developer manual generated: developer/manual_desarrollador.pdf"; \
 	else \

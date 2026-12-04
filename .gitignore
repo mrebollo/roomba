@@ -68,6 +68,9 @@ dkms.conf
 *.synctex.gz
 *.pdf
 
+# Doxygen generated documentation
+docs/html/
+
 # Competition results and logs
 # Competition artifacts
 competition/logs/*

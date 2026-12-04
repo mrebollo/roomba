@@ -270,7 +270,7 @@ La herramienta comprueba:
    - Reporta warnings (deberías corregirlos)
 
 3. **Ejecución básica:**
-   - El programa no crashea inmediatamente
+   - El programa no falla inmediatamente
    - Genera `stats.csv` correctamente
 
 4. **Conformidad de API:**

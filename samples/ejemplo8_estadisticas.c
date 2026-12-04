@@ -1,13 +1,18 @@
 /**
  * Ejemplo 8: Seguimiento de Estadísticas con Finalizar
  * 
- * Usa variables static para mantener estadísticas
- * y las muestra en la función finalizar().
+ * Usa variables globales para mantener estadísticas
+ * porque se usan tanto en comportamiento() como en finalizar().
  */
 
 #include "simula.h"
 #include <math.h>
 #include <stdio.h>
+
+// Variables globales para estadísticas
+int pasos_totales = 0;
+int colisiones = 0;
+int limpiezas = 0;
 
 void inicializar() {
     int x, y;
@@ -15,11 +20,6 @@ void inicializar() {
 }
 
 void comportamiento() {
-    // Variables static: mantienen su valor entre llamadas
-    static int pasos_totales = 0;
-    static int colisiones = 0;
-    static int limpiezas = 0;
-    
     if (rmb_ifr() > 0) {
         rmb_clean();
         limpiezas++;
@@ -34,9 +34,12 @@ void comportamiento() {
 
 void finalizar() {
     printf("\n=== Estadisticas de la Mision ===\n");
-    // Nota: Las variables static no son accesibles aquí
-    // Este es un ejemplo simplificado
+    printf("Pasos realizados: %d\n", pasos_totales);
+    printf("Colisiones: %d\n", colisiones);
+    printf("Limpiezas: %d\n", limpiezas);
     printf("Bateria final: %.1f\n", rmb_battery());
+    printf("Eficiencia: %.2f limpiezas/paso\n", 
+           (float)limpiezas / pasos_totales);
     
     visualize();
 }

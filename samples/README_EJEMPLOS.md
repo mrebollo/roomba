@@ -122,10 +122,10 @@ gcc ejemplo7_limpieza_completa.c simula.o -lm -o ejemplo7
 ---
 
 ### Ejemplo 8: Seguimiento de Estadísticas (`ejemplo8_estadisticas.c`)
-Usa variables `static` para mantener estadísticas durante la ejecución y las muestra al finalizar.
+Usa variables globales para mantener estadísticas durante la ejecución y las muestra al finalizar.
 
 **Conceptos:**
-- Variables `static` vs globales
+- Variables globales para datos compartidos
 - Función `finalizar()` para mostrar resultados
 - Seguimiento de métricas (pasos, colisiones, limpiezas)
 
@@ -137,21 +137,40 @@ gcc ejemplo8_estadisticas.c simula.o -lm -o ejemplo8
 
 ---
 
-### Ejemplo 9: Robot Autónomo Completo (`ejemplo9_autonomo.c`)
+### Ejemplo 9: Gestión Básica de Batería (`ejemplo9_gestion_bateria.c`)
+Robot que regresa a la base cuando la batería baja y se recarga automáticamente.
+
+**Conceptos:**
+- Máquina de estados simple (2 estados: explorando/regresando)
+- Umbral de batería para decisiones
+- `rmb_load()` - Recarga en base
+- Detección de posición de base
+- Variables estáticas locales para estado
+
+**Compilar y ejecutar:**
+```bash
+gcc ejemplo9_gestion_bateria.c simula.o -lm -o ejemplo9
+./ejemplo9
+```
+
+---
+
+### Ejemplo 10: Robot Autónomo Completo (`ejemplo10_autonomo_completo.c`)
 Implementación completa de un robot autónomo con exploración, limpieza, regreso a base y recarga.
 
 **Conceptos:**
 - Máquina de estados compleja (4 estados)
-- Gestión de batería
+- Gestión de batería avanzada
 - `rmb_load()` - Recarga en base
 - `rmb_state()` - Lectura completa de sensores
 - Navegación dirigida con `atan2()`
 - Algoritmo de regreso a punto conocido
+- Funciones auxiliares para cada comportamiento
 
 **Compilar y ejecutar:**
 ```bash
-gcc ejemplo9_autonomo.c simula.o -lm -o ejemplo9
-./ejemplo9
+gcc ejemplo10_autonomo_completo.c simula.o -lm -o ejemplo10
+./ejemplo10
 ```
 
 ---
@@ -166,7 +185,8 @@ gcc ejemplo9_autonomo.c simula.o -lm -o ejemplo9
 6. **Ejemplo 7** - Limpieza completa
 7. **Ejemplo 5** - Máquina de estados
 8. **Ejemplo 8** - Estadísticas
-9. **Ejemplo 9** - Robot completo (proyecto final)
+9. **Ejemplo 9** - Gestión de batería (paso intermedio)
+10. **Ejemplo 10** - Robot completo (proyecto final)
 
 ---
 
@@ -187,11 +207,18 @@ gcc ejemplo9_autonomo.c simula.o -lm -o ejemplo9
 - Alternar entre seguir pared derecha/izquierda
 - Añadir limpieza durante el seguimiento
 
-### Para Ejemplo 9 (Autónomo)
+### Para Ejemplo 9 (Gestión de Batería)
+- Cambiar el umbral de batería de 150 a 200
+- Cambiar el nivel de recarga de 950 a 800
+- Implementar navegación más eficiente hacia la base
+- Añadir detección de obstáculos en el regreso
+
+### Para Ejemplo 10 (Autónomo Completo)
 - Cambiar el umbral de batería para regresar
 - Modificar la estrategia de exploración
 - Optimizar el algoritmo de regreso a base
 - Añadir memoria de celdas visitadas
+- Parameterizar con constantes `#define`
 
 ---
 

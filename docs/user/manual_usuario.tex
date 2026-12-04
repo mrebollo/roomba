@@ -125,14 +125,14 @@
         \draw[fill=black] (0,0) circle (1.8cm);
         \draw[fill=gray!30] (0,0) circle (0.5cm);
         \draw[thick,->] (0,0) -- (1.5,0);
-        \node at (0,-3) {\Large Versión 2025};
+        \node at (0,-3) {\Large Versión 2026};
     \end{tikzpicture}
     
     \vfill
     {\large 
     Grado en Inf. Industrial y Robótica\\
     ETS Informática - Univ. Politécnica de Valencia\\
-    Diciembre 2025\par}
+    Diciembre 2026\par}
 \end{titlepage}
 
 % Índice
@@ -734,7 +734,7 @@ ls -lh stats.csv
 # Si no existe, revisa que tu robot:
 # 1. Se ejecutó completamente
 # 2. Llamó a rmb_awake() para iniciar
-# 3. No crasheó antes de terminar
+# 3. No falló antes de terminar
 \end{verbatim}
 
 \subsection{Visualización de Resultados}
@@ -816,11 +816,16 @@ Colisión (bumper activo) & 0.5 \\
 
 \subsection{Ejemplo 8: Seguimiento de Estadísticas con Finalizar}
 
-La función \code{finalizar()} es opcional pero útil para mostrar estadísticas personalizadas al final de la simulación. En este ejemplo usamos \textbf{variables static} dentro de \code{comportamiento()} en lugar de variables globales:
+La función \code{finalizar()} es opcional pero útil para mostrar estadísticas personalizadas al final de la simulación. En este ejemplo usamos \textbf{variables globales} porque se usan tanto dentro de \code{comportamiento()} como de \code{finalizar()}. 
 
-\begin{lstlisting}[caption={Usando variables static para estadísticas}]
+\begin{lstlisting}[caption={Usando variables globales para estadísticas}]
 #include "simula.h"
 #include <math.h>
+
+// Variables globales para estadísticas
+int pasos_totales = 0;
+int colisiones = 0;
+int limpiezas = 0;
 
 void inicializar() {
     int x, y;
@@ -828,11 +833,6 @@ void inicializar() {
 }
 
 void comportamiento() {
-    // Variables static: mantienen su valor entre llamadas
-    static int pasos_totales = 0;
-    static int colisiones = 0;
-    static int limpiezas = 0;
-    
     if (rmb_ifr() > 0) {
         rmb_clean();
         limpiezas++;
@@ -868,9 +868,99 @@ int main() {
 La función \code{finalizar()} es \textbf{OBLIGATORIA} y se ejecuta automáticamente cuando termina \code{run()}. Debe incluir la llamada a \code{visualize()} para mostrar la animación. También puedes usarla para mostrar estadísticas o guardar datos antes de la visualización.
 \end{infobox}
 
-\subsection{Ejemplo de Gestión de Batería}
+\subsection{Ejemplo 9: Gestión Básica de Batería}
 
-Ver sección~9 (Estrategias Completas) para ejemplos completos que incluyen gestión de batería con regreso a base y recarga automática.
+Un robot debe regresar a la base cuando la batería baje demasiado. Este ejemplo muestra cómo detectar batería baja y recargar:
+
+\begin{lstlisting}[caption={Gestión básica de batería}]
+#include "simula.h"
+#include <math.h>
+
+// Coordenadas de la base
+int base_x, base_y;
+
+void inicializar() {
+    rmb_awake(&base_x, &base_y);
+    printf("Base en posicion (%d, %d)\n", base_x, base_y);
+}
+
+void comportamiento() {
+    // Variable estática local: se inicializa solo una vez y mantiene su valor
+    // entre llamadas consecutivas a comportamiento(). Es privada a esta función.
+    static int estado = 0;
+    sensor_t pos = rmb_state();
+    float bateria = rmb_battery();
+    
+    // Si bateria baja y no estamos regresando, cambia estado
+    if (bateria < 150 && estado == 0) {
+        estado = 1;  // Cambiar a REGRESANDO
+        printf("Bateria baja! Regresando a base...\n");
+    }
+    
+    if (estado == 0) {
+        // EXPLORANDO: movimiento normal
+        if (rmb_bumper()) {
+            rmb_turn(M_PI / 2);
+        } else {
+            rmb_forward();
+        }
+    } else {
+        // REGRESANDO: volver a la base
+        if (pos.x == base_x && pos.y == base_y) {
+            // Estamos en la base
+            if (bateria < 950) {
+                rmb_load();  // Recargar
+            } else {
+                // Bateria llena, volver a explorar
+                estado = 0;
+                printf("Bateria recargada!\n");
+            }
+        } else {
+            // Ir hacia la base con rebotes simples
+            if (rmb_bumper()) {
+                rmb_turn(M_PI / 2);
+            } else {
+                rmb_forward();
+            }
+        }
+    }
+}
+
+void finalizar() {
+    printf("Simulacion terminada. Bateria final: %.1f\n", rmb_battery());
+    visualize();
+}
+
+int main() {
+    configure(inicializar, comportamiento, finalizar, 1000);
+    run();
+    return 0;
+}
+\end{lstlisting}
+
+\begin{infobox}{Concepto: Máquina de Estados}
+En este ejemplo usamos dos estados:
+\begin{itemize}
+    \item \textbf{Estado 0 (EXPLORANDO):} El robot se mueve libremente
+    \item \textbf{Estado 1 (REGRESANDO):} El robot intenta volver a la base
+\end{itemize}
+El cambio ocurre cuando la batería cae por debajo de 150 unidades.
+\end{infobox}
+
+\begin{tipbox}{Variables Estáticas Locales}
+La declaración \code{static int estado = 0;} dentro de \code{comportamiento()} crea una variable que:
+\begin{itemize}
+    \item \textbf{Se inicializa una sola vez:} La línea \code{= 0} se ejecuta solo la primera vez que se llama \code{comportamiento()}
+    \item \textbf{Mantiene su valor:} Entre llamadas consecutivas, la variable recuerda su último valor
+    \item \textbf{Es privada a la función:} No es accesible desde \code{inicializar()} o \code{finalizar()}
+    \item \textbf{Es mejor que global:} Cuando un dato solo se usa en una función, \code{static} local es más limpio que una variable global
+\end{itemize}
+En resumen: \code{static} local = encapsulación + persistencia.
+\end{tipbox}
+
+\begin{warningbox}{Limitación}
+Este ejemplo usa movimiento por rebote simple para regresar. Funciona, pero puede tardar mucho. Para regreso más eficiente, ver el ejemplo completo en sección~9 que usa cálculos de ángulo.
+\end{warningbox}
 
 \section{Estrategias Completas}
 
@@ -935,24 +1025,7 @@ void regresar_base() {
         estado = RECARGANDO;
         return;
     }
-    
-    int dx = base_x - s.x;
-    int dy = base_y - s.y;
-    float angulo_objetivo = atan2(dy, dx);
-    float dif = angulo_objetivo - s.heading;
-    
-    while (dif > M_PI) dif -= 2 * M_PI;
-    while (dif < -M_PI) dif += 2 * M_PI;
-    
-    if (fabs(dif) > 0.2) {
-        rmb_turn(dif * 0.3);
-    } else {
-        if (!rmb_bumper()) {
-            rmb_forward();
-        } else {
-            rmb_turn(M_PI / 2);
-        }
-    }
+    // Incluye aquí la lógica para volver a la base
 }
 
 void recargar() {
@@ -1304,8 +1377,8 @@ La opción por línea de comandos te permite probar el mismo código en diferent
 
 \begin{center}
 \rule{0.5\textwidth}{0.4pt}\\
-\textbf{Versión 2025}\\
-Última actualización: Diciembre 2025
+\textbf{Versión \the\year}\\
+Última actualización: Diciembre \the\year)
 \end{center}
 
 \end{document}

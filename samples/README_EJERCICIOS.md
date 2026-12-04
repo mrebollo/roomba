@@ -296,7 +296,7 @@ Una vez completados todos los ejercicios, intenta:
 
 ## Recursos Relacionados
 
-- **Ejemplos resueltos:** Ver `ejemplo1_inmovil.c` a `ejemplo9_autonomo.c`
+- **Ejemplos resueltos:** Ver `ejemplo1_inmovil.c` a `ejemplo10_autonomo_completo.c`
 - **Manual de Usuario:** `docs/usuario/manual_usuario.pdf`
 - **README de Ejemplos:** `README_EJEMPLOS.md`
 - **API Completa:** `simula.h`

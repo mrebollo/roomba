@@ -1,5 +1,5 @@
 /**
- * Ejemplo 9: Robot Autónomo Completo
+ * Ejemplo 10: Robot Autónomo Completo
  * 
  * Implementa un robot completo con:
  * - Exploración inteligente

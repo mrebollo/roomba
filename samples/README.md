@@ -4,7 +4,7 @@ Esta carpeta contiene **ejemplos resueltos** y **ejercicios propuestos** del Man
 
 ## Contenido
 
-### Ejemplos Resueltos (9 archivos)
+### Ejemplos Resueltos (10 archivos)
 Implementaciones completas que demuestran conceptos del manual:
 
 - `ejemplo1_inmovil.c` - Robot inmóvil (estructura básica)
@@ -15,7 +15,8 @@ Implementaciones completas que demuestran conceptos del manual:
 - `ejemplo6_limpieza_basica.c` - Limpieza al detectar suciedad
 - `ejemplo7_limpieza_completa.c` - Limpieza completa de celdas
 - `ejemplo8_estadisticas.c` - Seguimiento de estadísticas
-- `ejemplo9_autonomo.c` - Robot autónomo completo
+- `ejemplo9_gestion_bateria.c` - Gestión básica de batería
+- `ejemplo10_autonomo_completo.c` - Robot autónomo completo
 
 **Ver detalles:** [`README_EJEMPLOS.md`](README_EJEMPLOS.md)
 
@@ -98,8 +99,10 @@ Registro tick a tick del estado del robot.
 2. Intenta `ejercicio4_gestor_bateria.c` a `ejercicio6_limpieza_profunda.c`
 
 ### Para Nivel Avanzado
-1. Estudia `ejemplo9_autonomo.c`
-2. Intenta `ejercicio7_cobertura_completa.c` a `ejercicio9_robot_inteligente.c`
+1. Estudia `ejemplo8_estadisticas.c` - Seguimiento de datos
+2. Estudia `ejemplo9_gestion_bateria.c` - Gestión de batería
+3. Estudia `ejemplo10_autonomo_completo.c` - Robot completo
+4. Intenta `ejercicio7_cobertura_completa.c` a `ejercicio9_robot_inteligente.c`
 
 ## Estructura de un Programa Típico
 
