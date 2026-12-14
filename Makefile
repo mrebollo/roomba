@@ -47,6 +47,11 @@ $(TARGET): $(SOURCES) simula.h
 run: $(TARGET)
 	./$(TARGET)
 
+# Run simulation with a specific map
+run-map: $(TARGET)
+	@if [ -z "$(MAP)" ]; then echo "Error: specify MAP=path/to/map.pgm"; exit 1; fi
+	./$(TARGET) "$(MAP)"
+
 # Build with debug symbols
 debug: $(SOURCES) simula.h
 	$(CC) $(SOURCES) $(CFLAGS) $(DEBUG_FLAGS) -o $(TARGET)
@@ -187,4 +192,4 @@ help:
 	@echo "  make doc        - Generate all documentation (API, User & Dev Manuals)"
 	@echo "  make doc-clean  - Remove documentation artifacts"
 
-.PHONY: all debug run run-map clean lib tools doc doc-api doc-user doc-developer doc-clean dist dist-clean help
+.PHONY: all debug single arena run run-map clean clean-all lib lib-competition tools tests doc doc-clean dist dist-clean help

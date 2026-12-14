@@ -69,4 +69,4 @@ help:
 	@echo "  stats.csv - Estadisticas finales"
 	@echo "  map.pgm   - Imagen del mundo"
 
-.PHONY: all run clean help
+.PHONY: all run tools maps clean clean-all help

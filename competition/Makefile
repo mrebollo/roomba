@@ -162,4 +162,4 @@ help:
 	@echo "  results/   - Competition results by timestamp"
 	@echo "  scripts/   - Auxiliary scripts"
 
-.PHONY: all runner check-lib lib sync-headers test run run-archived init clean clean-all help
+.PHONY: all debug-asan myscore score-asan check-lib lib sync-headers test run run-archived init clean clean-all help

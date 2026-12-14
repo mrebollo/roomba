@@ -20,7 +20,7 @@ VALIDATE = validate
 MYSCORE = myscore
 VISUALIZE = visualize
 
-.PHONY: all clean help visualize
+.PHONY: all clean help visualize tools-asan
 
 all: $(GENERATE) $(VIEWMAP) $(VALIDATE) $(MYSCORE) $(VISUALIZE)
 

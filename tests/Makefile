@@ -45,3 +45,5 @@ test_api: test_api.o $(SIM_SRC) $(UNITY_SRC)
 clean:
 	rm -f *.o $(TESTS) $(MAPGEN)
 	rm -rf $(MAPS)
+
+.PHONY: all clean
