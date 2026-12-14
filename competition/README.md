@@ -58,7 +58,11 @@ competition/
 │   ├── noobs.pgm         # Sin obstáculos (0%)
 │   ├── random1.pgm       # Obstáculos al 1%
 │   ├── random3.pgm       # Obstáculos al 3%
-│   └── random5.pgm       # Obstáculos al 5%
+│   ├── random5.pgm       # Obstáculos al 5%
+│   ├── walls1.pgm        # 1 muro
+│   ├── walls2.pgm        # 2 muros
+│   ├── walls3.pgm        # 3 muros
+│   └── walls4.pgm        # 4 muros
 │
 ├── teams/                # Directorio de equipos participantes
 │   ├── team01/
@@ -126,7 +130,7 @@ El sistema evalúa **4 métricas principales** (ver `RULES.md` para detalles):
        ▼
 ┌─────────────┐    ┌──────────────┐
 │   runner    │───▶│ Ejecuta en   │
-│             │    │ 4 mapas      │
+│             │    │ 8 mapas      │
 └──────┬──────┘    └──────────────┘
        │
        ▼

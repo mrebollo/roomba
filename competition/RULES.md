@@ -24,25 +24,30 @@ La evaluación se realiza de forma automática en múltiples mapas con diferente
 
 ### 2.1 Mapas Oficiales
 
-Cada equipo se evalúa en **4 mapas diferentes**:
+Cada equipo se evalúa en **8 mapas diferentes**:
 
-| Mapa | Archivo | Obstáculos | Dificultad |
+| Tipo | Archivo | Obstáculos | Dificultad |
 |------|---------|------------|------------|
 | Tipo 0 | `noobs.pgm` | 0% | Principiantes |
 | Tipo 1 | `random1.pgm` | 1% | Baja |
 | Tipo 2 | `random3.pgm` | 3% | Media |
 | Tipo 3 | `random5.pgm` | 5% | Alta |
+| Tipo 4 | `walls1.pgm` | 1 muro | Media |
+| Tipo 5 | `walls2.pgm` | 2 muros | Media-alta |
+| Tipo 6 | `walls3.pgm` | 3 muros | Alta |
+| Tipo 7 | `walls4.pgm` | 4 muros | Alta |
 
 **Características:**
 - Tamaño: 50×50 celdas totales (48×48 navegables + paredes exteriores = 2304 celdas útiles)
 - Suciedad: Distribuida aleatoriamente
-- Base de recarga: Siempre en posición (1,1)
+- Base de recarga: Se coloca aleatoriamente sobre una de las paredes del mapa
 
 ### 2.2 Sistema de Repeticiones
 
-- **5 ejecuciones** por cada mapa
-- **20 ejecuciones totales** por equipo
-- Límite de tiempo: **50 segundos** por ejecución
+- **20 ejecuciones** por cada mapa
+- **160 ejecuciones totales** por equipo
+- Duración máxima de simulación: **2000 ticks** por ejecución
+- Tiempo real configurado: **30 segundos** por ejecución. Actualmente `timeout_seconds` se carga y muestra en la configuración, pero el runner no aplica este límite automáticamente al proceso.
 - La puntuación final es el **promedio** de todas las ejecuciones
 
 ---
@@ -226,7 +231,7 @@ penalty = -10 puntos por cada crash
 - Segmentation fault
 - Abort signal
 - Error de compilación (si ocurre durante la competición)
-- Timeout excedido (>50 segundos)
+- Timeout real no aplicado automáticamente; la simulación termina tras 2000 ticks
 
 **Nota:** Un crash cuenta como ejecución fallida con puntuación de 0 para esa ejecución.
 
@@ -267,7 +272,7 @@ final_score = 50.59 + 3 - 0 = 53.59 puntos
 
 ### 6.3 Puntuación por Equipo (Promedio)
 
-La puntuación oficial de cada equipo es el **promedio** de sus 20 ejecuciones (5 repeticiones × 4 mapas):
+La puntuación oficial de cada equipo es el **promedio** de sus 160 ejecuciones (20 repeticiones × 8 mapas):
 
 ```
 team_score = (sum(scores_20_executions)) / 20
@@ -363,9 +368,9 @@ rmb_load()
 
 | Parámetro | Valor | Acción si se excede |
 |-----------|-------|---------------------|
-| Tiempo de ejecución | 50 segundos | Timeout → crash (-10 puntos) |
+| Tiempo real configurado | 30 segundos | Actualmente no aplicado automáticamente por el runner |
 | Memoria | 256 MB | Crash por OOM (-10 puntos) |
-| Ciclos de simulación | 2500 ciclos | Terminación automática |
+| Ciclos de simulación | 2000 ticks | Terminación automática |
 
 ---
 
@@ -424,7 +429,7 @@ La herramienta de validación del organizador (`validate`) verificará:
 
 ```
 1. runner compila cada equipo con la biblioteca estándar
-2. runner ejecuta 20 veces cada equipo (4 mapas × 5 repeticiones)
+2. runner ejecuta 160 veces cada equipo (8 mapas × 20 repeticiones)
 3. runner guarda estadísticas en results/teamXX/mapX_stats.csv
 4. score calcula puntuaciones usando libscore
 5. score genera ranking.txt y scores.csv
@@ -508,8 +513,8 @@ Formato simple para análisis estadístico y gráficos.
 ### P3: ¿Puedo ver los mapas antes de la competición?
 **R:** No. Los mapas oficiales solo se revelan durante la evaluación. Practica con mapas similares.
 
-### P4: ¿Qué pasa si mi robot crashea en solo 1 de 20 ejecuciones?
-**R:** Esa ejecución recibe 0 puntos. Las otras 19 se promedian normalmente. Penalización: -10 puntos adicionales.
+### P4: ¿Qué pasa si mi robot crashea en solo 1 de 160 ejecuciones?
+**R:** Esa ejecución recibe 0 puntos. Las otras 159 se promedian normalmente. Penalización: -10 puntos adicionales.
 
 ### P5: ¿Puedo depurar mi código durante la competición?
 **R:** No. Solo se permite una entrega. Usa `myscore` localmente para depurar antes.

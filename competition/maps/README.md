@@ -4,11 +4,11 @@ Mapas oficiales para la competición de Roombas.
 
 ## Mapas disponibles
 
-Los mapas se rotan automáticamente durante la competición (4 mapas × 5 repeticiones = 20 rondas por equipo).
+Los mapas se rotan automáticamente durante la competición (8 mapas × 20 repeticiones = 160 rondas por equipo).
 
 ### Configuración actual
 
-El sistema está configurado para usar 4 tipos de mapas diferentes. Estos se especifican en `config.txt` de cada equipo mediante el campo `map_file` (valores 0-3).
+La configuración se lee de `runner.conf`: `maps_count = 8`, `reps_per_map = 20` y `maps_dir = maps`. El runner descubre los archivos `.pgm` de la carpeta y los ejecuta en orden alfabético.
 
 ## Generación de mapas
 
@@ -31,11 +31,7 @@ make  # O: gcc generate.c -o generate -lm
 Copia los mapas deseados a este directorio:
 
 ```bash
-# Ejemplo: Usar 4 mapas con diferentes dificultades
-cp ../maps/noobs.pgm map0.pgm
-cp ../maps/random3.pgm map1.pgm
-cp ../maps/walls2.pgm map2.pgm
-cp ../maps/walls4.pgm map3.pgm
+# Mapas utilizados por la configuración actual
 ```
 
 ## Formato de mapas

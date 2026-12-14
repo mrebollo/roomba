@@ -288,7 +288,7 @@ rm teams/teamXX/*.o teams/teamXX/roomba teams/teamXX/*.pgm
 **Problema: Timeout en ejecución**
 
 ```bash
-# El código tarda más de 50 segundos
+# El código excedió el límite efectivo de 2000 ticks o terminó inesperadamente
 # Revisar lógica del equipo: posible bucle infinito
 ```
 
@@ -321,7 +321,7 @@ Dependiendo de las reglas de tu competición:
 
 1. Descubre automáticamente equipos en `teams/`
 2. Compila cada equipo con la biblioteca estándar
-3. Ejecuta 20 veces cada equipo (4 mapas × 5 repeticiones)
+3. Ejecuta 160 veces cada equipo (8 mapas × 20 repeticiones)
 4. Guarda resultados en `results/teamXX/mapX_stats.csv`
 5. Genera logs en `logs/teamXX.stdout` y `logs/teamXX.stderr`
 
@@ -482,8 +482,8 @@ cd competition
 ```
 === PROCESANDO RESULTADOS ===
 Equipos encontrados: 25
-Procesando team01... 20 ejecuciones
-Procesando team02... 20 ejecuciones
+Procesando team01... 160 ejecuciones
+Procesando team02... 160 ejecuciones
 ...
 
 === CALCULANDO PUNTUACIONES ===
