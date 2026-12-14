@@ -50,6 +50,20 @@ Cada equipo se evalúa en **8 mapas diferentes**:
 - Tiempo real configurado: **30 segundos** por ejecución. Actualmente `timeout_seconds` se carga y muestra en la configuración, pero el runner no aplica este límite automáticamente al proceso.
 - La puntuación final es el **promedio** de todas las ejecuciones
 
+### 2.3 Modelo de Movimiento y Obstáculos
+
+El mundo está representado mediante una cuadrícula de celdas. El robot ocupa una celda y no tiene radio físico.
+
+`rmb_forward()` mueve el robot en la dirección indicada por su orientación:
+
+- Si el desplazamiento es horizontal o vertical, avanza una celda ortogonal.
+- Si tiene componentes horizontal y vertical, avanza una celda en diagonal.
+- Solo se comprueba si está ocupada la celda de destino.
+- Si la celda destino contiene un muro u obstáculo, el bumper se activa y el robot no cambia de celda.
+- No se realiza una comprobación continua del segmento recorrido ni se bloquea automáticamente una esquina vacía.
+
+Por ejemplo, si existen obstáculos en las celdas `(5,5)` y `(6,6)`, el movimiento entre celdas puede rodearlos pasando por celdas diagonales adyacentes que estén libres. Dos obstáculos situados diagonalmente no forman, por sí mismos, una barrera que impida todo movimiento en diagonal.
+
 ---
 
 ## 3. Criterios de Puntuación

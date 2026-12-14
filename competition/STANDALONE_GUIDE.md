@@ -125,7 +125,7 @@ int main(int argc, char *argv[]) {
 int rmb_awake(int *x, int *y);  // Retorna posición inicial de la base
 
 // Movimiento
-void rmb_forward();              // Avanzar una celda
+void rmb_forward();              // Avanzar a una celda ortogonal o diagonal
 void rmb_turn(float angle);      // Girar (radianes)
 
 // Sensores
@@ -139,6 +139,23 @@ int rmb_at_base();               // 1 si está en la base, 0 si no
 void rmb_clean();                // Limpiar una unidad de suciedad
 void rmb_load();                 // Recargar batería (solo en base)
 ```
+
+### 2.3 Movimiento sobre la cuadrícula
+
+El mapa se organiza en celdas. Cada llamada a `rmb_forward()` intenta mover el robot:
+
+- Una celda horizontalmente.
+- Una celda verticalmente.
+- Una celda en diagonal.
+
+El movimiento depende de la orientación actual del robot. Solo se verifica si la celda destino contiene un muro u obstáculo:
+
+- Celda libre: el robot avanza y puede registrarse como movimiento ortogonal o diagonal.
+- Celda ocupada: se activa el bumper y el robot permanece en su celda.
+
+El simulador no calcula una colisión continua ni representa el radio físico del robot. Por tanto, puede pasar una esquina entre celdas libres incluso si existen obstáculos próximos en diagonal.
+
+Ejemplo: obstáculos en `(5,5)` y `(6,6)` no impiden necesariamente pasar por celdas libres como `(6,5)` o las demás celdas adyacentes a su trayectoria.
 
 **Estructura sensor_t:**
 
@@ -619,29 +636,6 @@ if (rob.battery < bateria_necesaria) {
 - Algoritmos de path planning en zonas ya exploradas
 - Evitar movimientos aleatorios excesivos
 - Preferir rutas conocidas sin obstáculos
-
-**Nota:** El robot NO tiene sensores para detectar obstáculos antes de chocar. Solo puedes usar información de colisiones previas guardadas en memoria.
-
-**Gestión de colisiones:**
-```c
-// Guardar obstáculos detectados
-int obstaculos[50][50] = {0};
-
-void cyclic_behav() {
-    sensor_t rob = rmb_state();
-    
-    rmb_forward();
-    if (rmb_bumper()) {
-        // Registrar obstáculo
-        int next_x = rob.x + cos(rob.heading);
-        int next_y = rob.y + sin(rob.heading);
-        obstaculos[next_x][next_y] = 1;
-        
-        // Girar para evitar
-        rmb_turn(M_PI/2);
-    }
-}
-```
 
 ---
 
