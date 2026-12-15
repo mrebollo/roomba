@@ -18,6 +18,11 @@ Este directorio contiene mapas de prueba en formato PGM para el simulador Roomba
 - **walls3.pgm**: 3 muros de la misma orientación
 - **walls4.pgm**: 4 muros de la misma orientación
 
+### Mapas mixtos
+- **mixed1.pgm**: 1 muro y obstáculos dispersos (1%)
+- **mixed2.pgm**: 2 muros de la misma orientación y obstáculos dispersos (3%)
+- Los obstáculos dispersos pueden estar junto a los muros internos.
+
 ## Características de los mapas
 
 Todos los mapas incluyen:
@@ -35,7 +40,7 @@ cd ../tools
 make generate
 
 # Crear mapa personalizado
-./generate   # Genera 8 mapas de prueba en maps/
+./generate   # Genera 10 mapas de prueba en maps/
 
 # Ejemplo
 ```

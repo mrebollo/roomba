@@ -19,7 +19,9 @@ make generate
 ```
 
 **Características:**
-- Genera 8 mapas de prueba en la carpeta `maps/` con diferentes densidades y configuraciones
+- Genera 10 mapas de prueba en la carpeta `maps/` con diferentes densidades y configuraciones
+- Incluye `mixed1.pgm` (1 muro y 1% de obstáculos) y `mixed2.pgm` (2 muros y 3%)
+- Los obstáculos dispersos pueden aparecer junto a los muros internos
 - Base del robot en posición aleatoria en las paredes
 - Suciedad distribuida aleatoriamente (niveles 1-5)
 - Garantiza que los muros no toquen los bordes

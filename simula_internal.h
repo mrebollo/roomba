@@ -253,6 +253,10 @@ void save_stats(const struct _stat *st);
  */
 int sim_world_generate(map_t* m, int nrow, int ncol, int num_dirty, float nobs);
 
+/** Genera un mapa con muros y obstáculos dispersos. */
+int sim_world_generate_mixed(map_t* m, int nrow, int ncol, int num_dirty,
+                             int num_walls, float obstacle_density);
+
 /**
  * @brief Carga un mapa desde un archivo PGM
  * @param m Puntero al mapa

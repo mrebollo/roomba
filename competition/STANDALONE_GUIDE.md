@@ -38,10 +38,11 @@ main.c
 - `Makefile` - Sistema de compilación automático
 
 **Mapas de Prueba:**
-- `maps/` - Carpeta con 8 mapas precompilados para entrenar
+- `maps/` - Carpeta con 10 mapas precompilados para entrenar
   - `noobs.pgm` - Sin obstáculos (ideal para empezar)
   - `random*.pgm` - Obstáculos aleatorios
   - `walls*.pgm` - Patrones de muros
+    - `mixed*.pgm` - Muros y obstáculos dispersos
 
 **Herramientas (carpeta `tools/`):**
 

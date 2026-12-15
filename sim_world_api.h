@@ -65,6 +65,21 @@ void map_destroy(map_t* m);
 int map_generate(map_t* m, int nrow, int ncol, int num_dirty, float nobs);
 
 /**
+ * @brief Genera un mapa con muros y obstáculos dispersos.
+ * @param m Mapa a generar; nrow y ncol deben ser WORLDSIZE
+ * @param nrow Número de filas (WORLDSIZE)
+ * @param ncol Número de columnas (WORLDSIZE)
+ * @param num_dirty Número de celdas con suciedad
+ * @param num_walls Número de muros, todos de la misma orientación
+ * @param obstacle_density Probabilidad de obstáculo disperso por celda (0 incluido a 1 excluido)
+ * @return 0 si OK, -1 si los parámetros son inválidos
+ *
+ * Los obstáculos dispersos pueden quedar junto a los muros o superponerse a ellos.
+ */
+int map_generate_mixed(map_t* m, int nrow, int ncol, int num_dirty,
+					   int num_walls, float obstacle_density);
+
+/**
  * @brief Guarda el mapa en formato PGM
  * @param m Puntero al mapa
  * @param filename Nombre del archivo (ej: "mapa1.pgm")

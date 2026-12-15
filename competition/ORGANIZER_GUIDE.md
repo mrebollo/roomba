@@ -98,7 +98,7 @@ Esto genera:
 
 ### 2.3 Configuración de Mapas
 
-El comando `make tools` ya genera 8 mapas de prueba en `maps/`.
+El comando `./tools/generate` genera 10 mapas de prueba en `maps/`, incluidos dos mixtos.
 Al ejecutar `make arena`, estos mapas se copian automáticamente a `competition/maps/`.
 
 **Si deseas regenerar mapas con otra configuración:**

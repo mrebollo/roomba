@@ -17,6 +17,7 @@ Bienvenido al simulador Roomba. Este directorio contiene todo lo necesario para 
   - `noobs.pgm` - Mapa simple sin obstáculos (ideal para empezar)
   - `random1.pgm`, `random3.pgm`, `random5.pgm` - Obstáculos aleatorios dispersos
   - `walls1.pgm`, `walls2.pgm`, `walls3.pgm`, `walls4.pgm` - Muros verticales/horizontales
+  - `mixed1.pgm`, `mixed2.pgm` - Muros y obstáculos dispersos
 
 ### Herramientas (carpeta `tools/`)
 La carpeta `tools/` contiene utilidades para ayudarte en el desarrollo:

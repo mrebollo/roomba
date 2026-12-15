@@ -608,6 +608,53 @@ void test_battery_unchanged_on_invalid_action(void) {
     TEST_ASSERT_EQUAL_FLOAT_MESSAGE(s0.battery, s1.battery, "Battery should only decrease for valid actions");
 }
 
+void test_mixed_map_preserves_walls_and_permits_adjacent_obstacles(void) {
+    map_t walls, mixed;
+    int adjacent = 0;
+    for (int walls_count = 1; walls_count <= 2; walls_count++) {
+        int extra = 0;
+        float density = walls_count == 1 ? 0.01f : 0.03f;
+        for (unsigned seed = 1; seed <= 20; seed++) {
+            srand(seed);
+            TEST_ASSERT_EQUAL_INT(0, map_generate(&walls, WORLDSIZE, WORLDSIZE, 0, (float)walls_count));
+            srand(seed);
+            TEST_ASSERT_EQUAL_INT(0, map_generate_mixed(&mixed, WORLDSIZE, WORLDSIZE, 0, walls_count, density));
+            TEST_ASSERT_EQUAL_INT(walls.base_x, mixed.base_x);
+            TEST_ASSERT_EQUAL_INT(walls.base_y, mixed.base_y);
+            for (int y = 1; y < WORLDSIZE - 1; y++) {
+                for (int x = 1; x < WORLDSIZE - 1; x++) {
+                    int old_wall = sim_world_is_wall(&walls, y, x);
+                    int new_wall = sim_world_is_wall(&mixed, y, x);
+                    if (old_wall) TEST_ASSERT_TRUE(new_wall);
+                    if (x == 1 || y == 1 || x == WORLDSIZE - 2 || y == WORLDSIZE - 2)
+                        TEST_ASSERT_FALSE(new_wall);
+                    if (new_wall && !old_wall) {
+                        extra++;
+                        if (sim_world_is_wall(&walls, y - 1, x) ||
+                            sim_world_is_wall(&walls, y + 1, x) ||
+                            sim_world_is_wall(&walls, y, x - 1) ||
+                            sim_world_is_wall(&walls, y, x + 1))
+                            adjacent++;
+                    }
+                }
+            }
+        }
+        TEST_ASSERT_TRUE(extra > 0);
+    }
+    TEST_ASSERT_TRUE_MESSAGE(adjacent > 0, "Random obstacles may be adjacent to internal walls");
+}
+
+void test_mixed_without_walls_matches_existing_random_generator(void) {
+    map_t random_map, mixed;
+    srand(123);
+    TEST_ASSERT_EQUAL_INT(0, map_generate(&random_map, WORLDSIZE, WORLDSIZE, 50, 0.03f));
+    srand(123);
+    TEST_ASSERT_EQUAL_INT(0, map_generate_mixed(&mixed, WORLDSIZE, WORLDSIZE, 50, 0, 0.03f));
+    TEST_ASSERT_EQUAL_MEMORY(random_map.cells, mixed.cells, sizeof(mixed.cells));
+    TEST_ASSERT_EQUAL_INT(50, mixed.ndirt);
+    TEST_ASSERT_EQUAL_INT(-1, map_generate_mixed(NULL, WORLDSIZE, WORLDSIZE, 50, 1, 0.01f));
+}
+
 
 //-----------------------------------
 // MAIN
@@ -617,6 +664,8 @@ int main(void) {
     UNITY_BEGIN();
 
     // Maps and initial state
+    RUN_TEST(test_mixed_map_preserves_walls_and_permits_adjacent_obstacles);
+    RUN_TEST(test_mixed_without_walls_matches_existing_random_generator);
     RUN_TEST(test_load_map_base_in_wall_should_fail);
     RUN_TEST(test_load_map_no_base_should_fail);
     

@@ -363,6 +363,30 @@ int sim_world_generate(map_t* m, int nrow, int ncol, int num_dirty, float nobs){
   return 0;
 }
 
+/** Genera muros y obstáculos dispersos con los mismos criterios que los mapas normales. */
+int sim_world_generate_mixed(map_t* m, int nrow, int ncol, int num_dirty,
+                             int num_walls, float obstacle_density){
+  if(!m || nrow != WORLDSIZE || ncol != WORLDSIZE || num_walls < 0 ||
+     !(obstacle_density >= 0.0f && obstacle_density < 1.0f) ||
+      num_dirty < 0 || num_dirty > WORLDSIZE * WORLDSIZE)
+    return -1;
+  init_empty_world(m, nrow, ncol);
+  add_border_walls(m);
+  place_base_randomly(m);
+  add_obstacles(m, (float)num_walls);
+  if(obstacle_density > 0.0f)
+    create_random_obstacles(m, obstacle_density);
+  int free_cells = 0;
+  for(int y = 1; y < nrow - 1; y++)
+    for(int x = 1; x < ncol - 1; x++)
+      if(m->cells[y][x] == EMPTY)
+        free_cells++;
+  if(num_dirty > free_cells)
+    return -1;
+  place_dirt(m, num_dirty);
+  return 0;
+}
+
 /* ============================================================================
  * CARGA DE MAPAS DESDE ARCHIVOS PGM
  * ============================================================================ */

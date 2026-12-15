@@ -82,6 +82,17 @@ int main(void) {
       success = 0;
   }
 
+  // Mapas 9-10: Muros y obstáculos dispersos, sin restricciones adicionales
+  printf("Map 9: 1 wall and random obstacles (1%%)...\n");
+  if (map_generate_mixed(m, WORLDSIZE, WORLDSIZE, 50, 1, 0.01f) != 0 ||
+      map_save(m, "maps/mixed1.pgm") != 0)
+    success = 0;
+
+  printf("Map 10: 2 walls and random obstacles (3%%)...\n");
+  if (map_generate_mixed(m, WORLDSIZE, WORLDSIZE, 50, 2, 0.03f) != 0 ||
+      map_save(m, "maps/mixed2.pgm") != 0)
+    success = 0;
+
   map_destroy(m);
 
   if (success) {

@@ -27,7 +27,7 @@ Consejo: Pulsa Ctrl-C durante la visualización para interrumpirla y salir.
 ### Generar mapas de prueba:
 ```bash
 make tools        # Compila todas las herramientas (incluyendo mapas)
-./tools/generate  # Genera 8 mapas de prueba en maps/
+./tools/generate  # Genera 10 mapas de prueba en maps/
 ```
 
 ### Visualizar mapas (sin simular):

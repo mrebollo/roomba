@@ -55,6 +55,13 @@ int map_generate(map_t* m, int nrow, int ncol, int num_dirty, float nobs){
     return sim_world_generate(m, nrow, ncol, num_dirty, nobs);
 }
 
+int map_generate_mixed(map_t* m, int nrow, int ncol, int num_dirty,
+                       int num_walls, float obstacle_density){
+    if(!m) return -1;
+    return sim_world_generate_mixed(m, nrow, ncol, num_dirty, num_walls,
+                                    obstacle_density);
+}
+
 
 /**
  * @brief Guarda un mapa en un archivo PGM
