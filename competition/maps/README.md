@@ -1,100 +1,32 @@
-# Competition Maps
+# Mapas de competición
 
-Mapas oficiales para la competición de Roombas.
+Los ocho mapas predeterminados son `noobs.pgm`, `random1.pgm`, `random3.pgm`, `random5.pgm` y `walls1.pgm` a `walls4.pgm`. Los mapas aleatorios usan densidades nominales del 1 %, 3 % y 5 %; los de muros tienen de uno a cuatro muros.
 
-## Mapas disponibles
+## Generación
 
-Los mapas se rotan automáticamente durante la competición (8 mapas × 20 repeticiones = 160 rondas por equipo).
+Desde la raíz del proyecto:
 
-### Configuración actual
-
-La configuración se lee de `runner.conf`: `maps_count = 8`, `reps_per_map = 20` y `maps_dir = maps`. El runner selecciona hasta 8 archivos `.pgm` según el orden de lectura del directorio y después los ordena alfabéticamente. Si hay más de 8, no está garantizado qué archivos se seleccionan; para elegirlos, deja únicamente los mapas deseados en este directorio.
-
-## Generación de mapas
-
-Para generar nuevos mapas oficiales:
-
-```bash
-# Desde el directorio raíz del proyecto
-cd maps
-make  # O: gcc generate.c -o generate -lm
-./generate
-
-# Esto genera 10 mapas diferentes:
-# - noobs.pgm (sin obstáculos)
-# - random1.pgm, random3.pgm, random5.pgm (obstáculos dispersos)
-# - walls1.pgm, walls2.pgm, walls3.pgm, walls4.pgm (muros)
-# - mixed1.pgm (1 muro y 1% de obstáculos dispersos)
-# - mixed2.pgm (2 muros y 3% de obstáculos dispersos)
+```sh
+make tools
+./tools/generate
 ```
 
-## Seleccionar mapas para competición
+El generador crea diez archivos en `maps/` **del directorio de trabajo actual**: los ocho anteriores más `mixed1.pgm` y `mixed2.pgm`. Genera contenido aleatorio y sobrescribe los archivos del mismo nombre: guarda copias antes de ejecutarlo. Si se ejecuta desde otro directorio, el destino cambia.
 
-Copia los mapas deseados a este directorio:
+`make arena` desde la raíz o `make` desde `competition/` genera los mapas predeterminados que falten aquí, sin sobrescribir los existentes. No copia los mapas mixtos ni utiliza los mapas de la raíz.
 
-```bash
-# Mapas utilizados por la configuración actual
+Para preparar manualmente los ocho sin sobrescribirlos, tras generar los mapas desde la raíz y comprobar que existe `competition/maps/`:
+
+```sh
+for map in noobs random1 random3 random5 walls1 walls2 walls3 walls4; do
+    cp -n "maps/$map.pgm" "competition/maps/$map.pgm"
+done
 ```
 
-## Formato de mapas
+Para sustituir uno existente, copia expresamente el archivo elegido tras guardar la versión anterior. Cambiar los mapas de la raíz no actualiza automáticamente los de competición.
 
-Los mapas usan formato PGM (Portable Gray Map):
+## Selección y comprobación
 
-```
-P2
-50 50
-255
-# ... valores de píxeles ...
-```
+El runner lee `maps_dir` y `maps_count` de `competition/runner.conf`. Ordena alfabéticamente los archivos `.pgm` y selecciona hasta `maps_count`. Si hay menos, utiliza los encontrados. Al configurar el simulador se carga el mapa seleccionado; consulta la [guía del organizador](../ORGANIZER_GUIDE.md).
 
-**Valores especiales:**
-- `255` = Pared
-- `0` = Espacio vacío
-- `1-254` = Cantidad de suciedad en la celda
-
-## Visualizar mapas
-
-Para ver un mapa antes de usarlo:
-
-```bash
-# Convertir a PNG (requiere ImageMagick)
-convert map0.pgm map0.png
-open map0.png
-
-# O usar el visor del proyecto
-cd ../maps
-make viewmap
-./viewmap ../competition/maps/map0.pgm
-```
-
-## Configuración en competition_ext.h
-
-El número de mapas debe coincidir con la definición:
-
-```c
-#define COMP_MAPS_COUNT 4  // Número de mapas en este directorio
-```
-
-Si cambias el número de mapas, actualiza esta constante en `competition_ext.h`.
-
-## Validación de mapas
-
-Para asegurar que un mapa es válido:
-
-1. **Debe tener base del robot** (marcada con 'B' o 'o')
-2. **Debe tener bordes de paredes** completos
-3. **Debe tener suciedad** (celdas con valores 1-254)
-4. **Tamaño recomendado**: 50×50 celdas
-
-## Mapas personalizados
-
-Puedes crear mapas manualmente editando archivos PGM o usando el generador:
-
-```c
-// Ver maps/generate.c para el código de generación
-// Personaliza densidad de obstáculos, cantidad de suciedad, etc.
-```
-
----
-
-**Nota**: Los equipos NO deben tener acceso a estos mapas antes de la competición para evitar sobre-optimización.
+Para inspeccionar un mapa, desde la raíz, compila las herramientas con `make tools` y ejecuta `./tools/viewmap competition/maps/noobs.pgm`. Conserva los archivos oficiales sin modificarlos durante una evaluación.

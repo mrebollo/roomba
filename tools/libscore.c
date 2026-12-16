@@ -10,7 +10,9 @@
 
 #include "libscore.h"
 #include <ctype.h>
+#include <limits.h>
 #include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -254,17 +256,7 @@ void scoring_aggregate_team(const map_result_t *results, int count,
   float sum_bat_cons = 0.0f;
   float sum_movement = 0.0f;
 
-  float coverage_values[MAX_MAPS];
-  float dirt_eff_values[MAX_MAPS];
-  float bat_cons_values[MAX_MAPS];
-  float movement_values[MAX_MAPS];
-
-  for (int i = 0; i < count && i < MAX_MAPS; i++) {
-    coverage_values[i] = results[i].coverage;
-    dirt_eff_values[i] = results[i].dirt_efficiency;
-    bat_cons_values[i] = results[i].battery_conservation;
-    movement_values[i] = results[i].movement_quality;
-
+  for (int i = 0; i < count; i++) {
     sum_coverage += results[i].coverage;
     sum_dirt_eff += results[i].dirt_efficiency;
     sum_bat_cons += results[i].battery_conservation;
@@ -284,10 +276,20 @@ void scoring_aggregate_team(const map_result_t *results, int count,
 
   // Calculate consistency (Linear formula: 1:5 ratio)
   // 1% deviation = 5 points penalty
-  float stddev_avg = (scoring_stddev(coverage_values, count) +
-                      scoring_stddev(dirt_eff_values, count) +
-                      scoring_stddev(bat_cons_values, count) +
-                      scoring_stddev(movement_values, count)) /
+  float var_coverage = 0.0f, var_dirt = 0.0f, var_battery = 0.0f;
+  float var_movement = 0.0f;
+  for (int i = 0; i < count; i++) {
+    float diff = results[i].coverage - team_score->avg_coverage;
+    var_coverage += diff * diff;
+    diff = results[i].dirt_efficiency - team_score->avg_dirt_efficiency;
+    var_dirt += diff * diff;
+    diff = results[i].battery_conservation - team_score->avg_battery_conservation;
+    var_battery += diff * diff;
+    diff = results[i].movement_quality - team_score->avg_movement_quality;
+    var_movement += diff * diff;
+  }
+  float stddev_avg = (sqrtf(var_coverage / count) + sqrtf(var_dirt / count) +
+                      sqrtf(var_battery / count) + sqrtf(var_movement / count)) /
                      4.0f;
 
   team_score->consistency_score = 100.0f - (5.0f * stddev_avg);
@@ -341,8 +343,11 @@ void scoring_aggregate_team(const map_result_t *results, int count,
  * @param max_results Máximo de resultados a cargar
  * @return true si OK, false si error
  */
-bool scoring_load_stats(const char *filename, map_result_t *results, int *count,
-                        int max_results) {
+static bool load_stats(const char *filename, map_result_t **results, int *count,
+                       int max_results, bool dynamic) {
+  *count = 0;
+  if (dynamic)
+    *results = NULL;
   FILE *f = fopen(filename, "r");
   if (!f) {
     fprintf(stderr, "Error: Cannot open %s\n", filename);
@@ -350,20 +355,30 @@ bool scoring_load_stats(const char *filename, map_result_t *results, int *count,
   }
 
   char line[MAX_LINE];
-  *count = 0;
+  size_t capacity = dynamic ? 0 : (size_t)max_results;
+  bool ok = false;
 
   // Read header
   if (!fgets(line, sizeof(line), f)) {
-    fclose(f);
-    return false;
+    goto done;
+  }
+
+  if (!strchr(line, '\n') && !feof(f)) {
+    fprintf(stderr, "Error: CSV header too long in %s\n", filename);
+    goto done;
   }
 
   // Determine if format has team column (competition) or not (participant)
   bool has_team_column = (strstr(line, "team") != NULL);
 
   // Read data lines
-  while (fgets(line, sizeof(line), f) && *count < max_results) {
-    map_result_t *r = &results[*count];
+  while (fgets(line, sizeof(line), f)) {
+    map_result_t result = {0};
+    map_result_t *r = &result;
+    if (!strchr(line, '\n') && !feof(f)) {
+      fprintf(stderr, "Error: CSV line too long in %s\n", filename);
+      goto done;
+    }
 
     if (has_team_column) {
       // Competition format: team,map_type,cell_total,...
@@ -386,11 +401,71 @@ bool scoring_load_stats(const char *filename, map_result_t *results, int *count,
       }
     }
 
-    (*count)++;
+    if (*count == INT_MAX) {
+      fprintf(stderr, "Error: Too many results in %s (maximum %d)\n", filename,
+              INT_MAX);
+      goto done;
+    }
+    if ((size_t)*count == capacity) {
+      if (!dynamic) {
+        fprintf(stderr, "Error: Result capacity %d exceeded in %s\n",
+                max_results, filename);
+        goto done;
+      }
+      size_t next = capacity ? capacity * 2 : 128;
+      if (next < capacity || next > (size_t)INT_MAX)
+        next = INT_MAX;
+      if (next > SIZE_MAX / sizeof(**results)) {
+        fprintf(stderr, "Error: Result allocation size overflow\n");
+        goto done;
+      }
+      map_result_t *grown = realloc(*results, next * sizeof(**results));
+      if (!grown) {
+        fprintf(stderr, "Error: Cannot allocate results for %s\n", filename);
+        goto done;
+      }
+      *results = grown;
+      capacity = next;
+    }
+    (*results)[(*count)++] = result;
   }
 
-  fclose(f);
-  return true;
+  if (ferror(f)) {
+    fprintf(stderr, "Error: Cannot read %s\n", filename);
+    goto done;
+  }
+  ok = true;
+done:
+  if (fclose(f) != 0) {
+    fprintf(stderr, "Error: Cannot close %s\n", filename);
+    ok = false;
+  }
+  if (!ok) {
+    if (dynamic) {
+      free(*results);
+      *results = NULL;
+    }
+    *count = 0;
+  }
+  return ok;
+}
+
+bool scoring_load_stats(const char *filename, map_result_t *results, int *count,
+                        int max_results) {
+  if (!count || max_results < 0 || (!results && max_results != 0)) {
+    fprintf(stderr, "Error: Invalid result buffer\n");
+    return false;
+  }
+  return load_stats(filename, &results, count, max_results, false);
+}
+
+bool scoring_load_stats_alloc(const char *filename, map_result_t **results,
+                              int *count) {
+  if (!results || !count) {
+    fprintf(stderr, "Error: Invalid result output\n");
+    return false;
+  }
+  return load_stats(filename, results, count, 0, true);
 }
 
 /* ============================================================================

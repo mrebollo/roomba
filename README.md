@@ -92,49 +92,44 @@ El proyecto incluye un sistema de competición completo para evaluar entregas au
 
 **Primeros Pasos:**
 1. Recibe el paquete de distribución (`dist/`)
-2. Lee `competition/PARTICIPANT_GUIDE.md` para instrucciones completas
+2. Lee `competition/STANDALONE_GUIDE.md` para instrucciones completas
 3. Usa la herramienta `myscore` para autoevaluación antes de la entrega
 
 **Autoevaluación Rápida:**
 ```bash
 # Después de ejecutar tu código
-./tools/myscore stats.csv
+./tools/myscore --config tools/scoring.conf stats.csv
 ```
 
-Consulta `competition/PARTICIPANT_GUIDE.md` para estrategias detalladas de optimización.
+Consulta `competition/STANDALONE_GUIDE.md` para estrategias detalladas de optimización.
 
 ### Para Organizadores (Modo Arena)
 
-**Flujo de Trabajo de Competición:**
+**Flujo de competición:**
 
-1. **Configuración:**
+1. **Preparación desde la raíz:**
    ```bash
-   make arena  # Compila runner, score, myscore, validate
+   make arena
    ```
+   Compila `generate`, `validate`, `myscore`, `runner`, `score` y la biblioteca, y prepara los ocho mapas predeterminados que falten sin sobrescribir los existentes. Es equivalente a ejecutar `make` en `competition/`. El generador produce diez mapas en `maps/` del directorio actual; solo ocho son predeterminados para competición.
 
-2. **Recolección de Entregas:**
+2. **Recogida de entregas:**
    - Coloca las entregas en `competition/teams/teamXX/main.c`
-   - Consulta `competition/ORGANIZER_GUIDE.md` para más detalles
 
-3. **Validación de Entregas:**
+3. **Prueba y competición**, desde `competition/`:
    ```bash
-   ./tools/validate competition/teams/team01  # Valida un equipo individual
+   ./runner --test --team=team01
+   make run
+   ./score
    ```
+   El runner fuerza el mapa al configurar el simulador, aplica `max_ticks` y limita cada proceso con `timeout` de GNU. Los logs se guardan por equipo, mapa y repetición, las estadísticas en `stats.csv` y la clasificación ponderada en `results/`. No hay reanudación; guarda copias antes de repetir.
 
-4. **Ejecutar Competición:**
-   ```bash
-   cd competition && ./runner  # Ejecuta todos los equipos
-   ```
-
-5. **Generar Rankings:**
-   ```bash
-   cd competition && ./score  # Genera ranking.txt y scores.csv
-   ```
+Consulta `competition/ORGANIZER_GUIDE.md` antes de evaluar y `competition/RULES.md` para las fórmulas y limitaciones. En particular, los fallos sin estadísticas no se penalizan automáticamente en el ranking.
 
 **Documentación:**
 - `competition/README.md` - Resumen e inicio rápido
 - `competition/RULES.md` - Reglas oficiales y puntuación
-- `competition/PARTICIPANT_GUIDE.md` - Guía completa para participantes
+- `competition/STANDALONE_GUIDE.md` - Guía completa para participantes
 - `competition/ORGANIZER_GUIDE.md` - Guía completa para organizadores
 
 ---
@@ -169,10 +164,9 @@ roomba/
 ├── competition/            # Arena evaluation system
 │   ├── runner              # Competition orchestrator
 │   ├── score               # Ranking calculator
-│   ├── libscore.c/h        # Scoring library
 │   ├── README.md           # Competition overview
 │   ├── RULES.md            # Official rules
-│   ├── PARTICIPANT_GUIDE.md # Participant documentation
+│   ├── STANDALONE_GUIDE.md # Participant documentation
 │   ├── ORGANIZER_GUIDE.md  # Organizer documentation
 │   ├── teams/              # Participant submissions
 │   ├── maps/               # Competition maps

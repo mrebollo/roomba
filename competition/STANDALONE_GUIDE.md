@@ -38,7 +38,7 @@ main.c
 - `Makefile` - Sistema de compilación automático
 
 **Mapas de Prueba:**
-- `maps/` - Carpeta con 10 mapas precompilados para entrenar
+- `maps/` - Mapas de práctica generados para entrenar
   - `noobs.pgm` - Sin obstáculos (ideal para empezar)
   - `random*.pgm` - Obstáculos aleatorios
   - `walls*.pgm` - Patrones de muros
@@ -183,7 +183,7 @@ typedef struct {
 
 ### 3.1 ¿Qué es myscore?
 
-`myscore` es una herramienta que te permite evaluar tu código **localmente** usando el mismo sistema de puntuación que se usará en la competición oficial.
+`myscore` evalúa estadísticas **localmente** con la misma biblioteca de puntuación que `score`. Para comparar, utiliza la misma configuración y ten en cuenta que las ejecuciones y mapas locales pueden diferir de los oficiales. `myscore` admite hasta 100 filas válidas; si se supera esa capacidad, devuelve un error.
 
 ### 3.2 Cómo Usar myscore
 
@@ -212,42 +212,12 @@ Esto genera `stats.csv` en el mismo directorio.
 **Paso 3: Evaluar con myscore**
 
 ```bash
-./tools/myscore stats.csv
+./tools/myscore --config tools/scoring.conf stats.csv
 ```
 
 ### 3.3 Interpretación de Resultados
 
-`myscore` muestra:
-
-```
-=== AUTOEVALUACIÓN ROOMBA ===
-
-Equipo: team15
-
---- Métricas Individuales ---
-Cobertura:             89.2% → 26.76 puntos (peso: 30%)
-Eficiencia limpieza:    2.45% →  0.86 puntos (peso: 35%)
-Conservación batería:  45.6% →  9.12 puntos (peso: 20%)
-Calidad movimiento:    92.3% → 13.85 puntos (peso: 15%)
-
---- Bonificaciones ---
-Completitud: NO alcanzada (falta 4.8% cobertura)
-Navegación limpia: SÍ (+3 puntos, solo 3 colisiones)
-
---- Puntuación Final ---
-Base: 50.59 puntos
-Bonos: +3.00 puntos
-Total: 53.59 puntos
-
---- Evaluación ---
-★★★☆☆ Rendimiento ACEPTABLE
-
-Sugerencias de mejora:
-- Cobertura está bien pero puedes mejorar
-- Eficiencia de limpieza es baja: limpia más suciedad por batería
-- Conservación de batería es buena
-- Navegación excelente: pocas colisiones
-```
+`myscore` muestra las medias de cobertura, eficiencia de limpieza, conservación de batería y calidad de movimiento, además de consistencia, bonificaciones y puntuación total. El bono de movimiento depende de la **calidad media**, no de un número fijo de colisiones; el bono de completitud no exige una cobertura mínima. Las fórmulas y limitaciones están en [RULES.md](RULES.md). La configuración predeterminada de `myscore` es `../scoring.conf`, relativa al directorio actual; si no existe, usa valores internos, incluida una consistencia mínima de 40 en lugar de la configurada oficialmente de 70. Usa `--config` para indicar explícitamente la configuración deseada.
 
 ### 3.4 Umbrales de Referencia
 
@@ -293,12 +263,10 @@ Además de `myscore`, tienes otras herramientas compilables y precompiladas para
 
 **Cómo usar:**
 ```bash
-cd tools
-./generate
-cd ..
+./tools/generate
 ```
 
-**Genera:** Nuevos mapas en `maps/` con names como `random_*.pgm`, `walls_*.pgm`
+**Genera:** Diez mapas en `maps/` relativo al directorio actual: `noobs.pgm`, `random1.pgm`, `random3.pgm`, `random5.pgm`, `walls1.pgm` a `walls4.pgm`, `mixed1.pgm` y `mixed2.pgm`. Sobrescribe archivos homónimos; guarda los mapas que quieras conservar.
 
 **Cuándo usar:**
 - Para entrenar con más variedad de escenarios
@@ -378,7 +346,7 @@ Legend: @ = robot, . = visited
 
 ```bash
 # 1. Generar mapas de prueba
-cd tools && ./generate && cd ..
+./tools/generate
 
 # 2. Compilar y ejecutar tu código
 make
@@ -388,7 +356,7 @@ make
 ./tools/visualize log.csv
 
 # 4. Ver puntuación local
-./tools/myscore stats.csv
+./tools/myscore --config tools/scoring.conf stats.csv
 
 # 5. Validar antes de entregar
 ./tools/validate .
@@ -732,7 +700,7 @@ Antes de entregar, verifica:
 **R:** Las que quieras. Es una herramienta local para ti.
 
 ### P3: ¿Qué mapa debo usar para probar?
-**R:** Usa mapas similares a los oficiales (48×48, diferentes densidades de obstáculos). No tendrás acceso a los mapas exactos de la competición.
+**R:** Practica con mapas de distintas densidades y patrones. El organizador decide qué mapas se utilizan y cuándo se facilitan.
 
 ### P4: ¿Puedo trabajar en equipo?
 **R:** Sí, si la competición lo permite. Consulta con tu organizador.
@@ -744,7 +712,7 @@ Antes de entregar, verifica:
 **R:** Depende de las reglas de tu competición. Generalmente solo se acepta una entrega final.
 
 ### P7: ¿Qué pasa si mi código provoca fallos de ejecución?
-**R:** Esa ejecución recibe 0 puntos y -10 de penalización. Las otras ejecuciones cuentan normalmente.
+**R:** Una ejecución fallida puede no producir estadísticas. El CSV no registra el estado real de cada proceso, por lo que no se garantiza una puntuación cero ni una penalización automática por ese fallo. Consulta [RULES.md](RULES.md) y avisa al organizador.
 
 ### P8: ¿Puedo ver los resultados de otros equipos antes de entregar?
 **R:** No. Los resultados se publican después de la fecha límite de entrega.

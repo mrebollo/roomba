@@ -24,6 +24,7 @@
  */
 
 #include <dirent.h>
+#include <ctype.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,10 +40,11 @@
 
 // Default values (if config file is missing)
 #define DEFAULT_MAPS_COUNT 8
-#define DEFAULT_REPS_PER_MAP 5
+#define DEFAULT_REPS_PER_MAP 20
 #define DEFAULT_TIMEOUT 30
 #define DEFAULT_LOGS_DIR "logs"
 #define DEFAULT_MAPS_DIR "maps"
+#define MAX_MAPS 100
 
 /**
  * @brief Configuración del Runner
@@ -99,8 +101,11 @@ void load_runner_config(const char *filename) {
     if (sscanf(line, "%127[^=]=%127s", key, val) == 2) {
       // Trim whitespace (simple version)
       char *k = key;
-      while (*k == ' ')
+      while (isspace((unsigned char)*k))
         k++;
+      char *end = k + strlen(k);
+      while (end > k && isspace((unsigned char)end[-1]))
+        *--end = '\0';
       char *v = val;
       while (*v == ' ')
         v++;
@@ -108,7 +113,7 @@ void load_runner_config(const char *filename) {
       // Remove trailing keys whitespace? sscanf %s stops at space, so val is
       // likely clean if no internal spaces.
 
-      if (strcmp(k, "maps_count ") == 0 || strcmp(k, "maps_count") == 0) {
+      if (strcmp(k, "maps_count") == 0) {
         runner_cfg.maps_count = atoi(v);
       } else if (strcmp(k, "reps_per_map ") == 0 ||
                  strcmp(k, "reps_per_map") == 0) {
@@ -173,6 +178,10 @@ const char *check_execution_result(int status, const char *stderr_file) {
     int exit_code = WEXITSTATUS(status);
     if (exit_code == 0) {
       return "success";
+    } else if (exit_code == 124 || exit_code == 137) {
+      return "timeout";
+    } else if (exit_code > 128) {
+      return "crash";
     } else {
       return "error";
     }
@@ -294,12 +303,12 @@ int compile_team(const char *teams_dir, const char *team_name) {
   // Use precompiled object file from lib/
   // Add -DCOMPETITION_MODE to disable visualization
   snprintf(cmd, sizeof(cmd),
-           "cd %s/%s && gcc -Wall -Wno-unused-function -DCOMPETITION_MODE "
-           "-DCOMPETITION_EXEC_TIME=%d -I%s/.. "
+           "cd '%s/%s' && gcc -Wall -Wno-unused-function "
+           "-DCOMPETITION_EXEC_TIME=%d -I'%s/..' "
            "%s %s/lib/simula.o "
-           "%s/competition_ext.c %s/simula_comp.c -lm -o roomba 2>&1",
+           "%s/simula_comp.c -Wl,--wrap=configure -lm -o roomba 2>&1",
            teams_dir, team_name, runner_cfg.max_ticks, comp_path, main_file,
-           comp_path, comp_path, comp_path);
+           comp_path, comp_path);
 
   printf("  Compiling %s... ", team_name);
   fflush(stdout);
@@ -371,11 +380,16 @@ int get_official_maps(const char *maps_dir, char map_files[][256],
   int count = 0;
 
   // Buscar archivos .pgm
-  while ((entry = readdir(d)) != NULL && count < max_maps) {
+  while ((entry = readdir(d)) != NULL) {
     size_t len = strlen(entry->d_name);
     if (len > 4 && strcmp(entry->d_name + len - 4, ".pgm") == 0) {
-      strncpy(map_files[count], entry->d_name, 255);
-      count++;
+      if (count < MAX_MAPS) {
+        snprintf(map_files[count++], 256, "%s", entry->d_name);
+      } else {
+        fprintf(stderr, "Error: more than %d maps in %s\n", MAX_MAPS, maps_dir);
+        closedir(d);
+        return -1;
+      }
     }
   }
 
@@ -399,7 +413,7 @@ int get_official_maps(const char *maps_dir, char map_files[][256],
     }
   }
 
-  return count;
+  return count < max_maps ? count : max_maps;
 }
 
 /**
@@ -409,15 +423,9 @@ int get_official_maps(const char *maps_dir, char map_files[][256],
  * @return Número de ejecuciones exitosas
  */
 int execute_team_rounds(const char *teams_dir, const char *team_name) {
-  char cmd[1024];
-  // Buffers increased to 512 to prevent truncation warnings
-  char log_stdout[512];
-  char log_stderr[512];
+  char cmd[4096];
   char team_stats[512];
 
-// Allocate map files dynamically or use a max constant
-// Reusing MAX_TEAMS as a safe upper bound for maps for now or defining MAX_MAPS
-#define MAX_MAPS 100
   char map_files_buf[MAX_MAPS][256];
 
   // Obtener mapas oficiales
@@ -430,6 +438,7 @@ int execute_team_rounds(const char *teams_dir, const char *team_name) {
   int successful_runs = 0;
   int crashes = 0;
   int errors = 0;
+  int timeouts = 0;
 
   // ...existing code...
 
@@ -463,7 +472,11 @@ int execute_team_rounds(const char *teams_dir, const char *team_name) {
       // Copiar el mapa oficial
       snprintf(cmd, sizeof(cmd), "cp %s/%s %s/%s/map.pgm", runner_cfg.maps_dir,
                map_files_buf[map_idx], teams_dir, team_name);
-      safe_system(cmd);
+      if (safe_system(cmd) != 0) {
+        fprintf(stderr, "Error copying map %s\n", map_files_buf[map_idx]);
+        if (exp_log) fclose(exp_log);
+        return successful_runs;
+      }
 
       // Argumento para ./roomba será "map.pgm"
       strcpy(map_arg, "map.pgm");
@@ -479,12 +492,23 @@ int execute_team_rounds(const char *teams_dir, const char *team_name) {
     snprintf(log_stderr, sizeof(log_stderr), "%s/%s_map%d_run%d.stderr",
              runner_cfg.logs_dir, team_name, map_idx, rep);
 
-    // Execute with logging and crash detection
-    // Using configured timeout could be implemented with 'timeout' command if
-    // installed
+    // Use absolute log paths: teams_dir may be nested or absolute.
+    char cwd[512];
+    if (!getcwd(cwd, sizeof(cwd))) {
+      perror("getcwd");
+      return successful_runs;
+    }
+    FILE *before = fopen(team_stats, "r");
+    long stats_offset = 0;
+    if (before) {
+      fseek(before, 0, SEEK_END);
+      stats_offset = ftell(before);
+      fclose(before);
+    }
     snprintf(cmd, sizeof(cmd),
-             "cd %s/%s && VISUAL=0 ./roomba %s > ../../%s 2> ../../%s",
-             teams_dir, team_name, map_arg, log_stdout, log_stderr);
+             "cd '%s/%s' && timeout -k 2s %ds ./roomba %s > '%s/%s' 2> '%s/%s'",
+             teams_dir, team_name, runner_cfg.timeout_seconds, map_arg,
+             cwd, log_stdout, cwd, log_stderr);
 
     // Show progress bar
     printf("\r");
@@ -507,10 +531,21 @@ int execute_team_rounds(const char *teams_dir, const char *team_name) {
 
     if (strcmp(status, "success") == 0) {
       successful_runs++;
+      FILE *src = fopen(team_stats, "r");
+      FILE *dest = fopen("stats.csv", "a");
+      if (src && dest && fseek(src, stats_offset, SEEK_SET) == 0) {
+        char line[1024];
+        while (fgets(line, sizeof(line), src))
+          fprintf(dest, "%s,%d,%s", team_name, map_idx, line);
+      }
+      if (src) fclose(src);
+      if (dest) fclose(dest);
     } else if (strcmp(status, "crash") == 0) {
       crashes++;
     } else if (strcmp(status, "error") == 0) {
       errors++;
+    } else if (strcmp(status, "timeout") == 0) {
+      timeouts++;
     }
 
     // Limpieza de mapa copiado
@@ -530,8 +565,8 @@ int execute_team_rounds(const char *teams_dir, const char *team_name) {
   printf(" [OK] Done\n");
 
   // Summary
-  printf("  Results: %d OK, %d CRASH, %d ERROR (Total: %d/%d successful)\n\n",
-         successful_runs, crashes, errors, successful_runs, total_runs);
+    printf("  Results: %d OK, %d CRASH, %d ERROR, %d TIMEOUT (Total: %d/%d successful)\n\n",
+      successful_runs, crashes, errors, timeouts, successful_runs, total_runs);
 
   return successful_runs;
 }
@@ -549,8 +584,8 @@ int validate_team_logs(const char *team_name, int total_runs) {
     int map_id = run / runner_cfg.reps_per_map;
     int rep = run % runner_cfg.reps_per_map;
 
-    char log_stdout[256];
-    char log_stderr[256];
+    char log_stdout[512];
+    char log_stderr[512];
     snprintf(log_stdout, sizeof(log_stdout), "%s/%s_map%d_run%d.stdout",
              runner_cfg.logs_dir, team_name, map_id, rep);
     snprintf(log_stderr, sizeof(log_stderr), "%s/%s_map%d_run%d.stderr",
@@ -776,6 +811,17 @@ int main(int argc, char *argv[]) {
     printf("[TEST MODE] Configuration overridden: 1 map, 1 rep, 5s timeout\n");
   }
 
+  if (runner_cfg.maps_count < 1 || runner_cfg.maps_count > MAX_MAPS ||
+      runner_cfg.reps_per_map < 1 || runner_cfg.timeout_seconds < 1 ||
+      runner_cfg.max_ticks < 1 || runner_cfg.max_ticks > 100000) {
+    fprintf(stderr, "Invalid runner.conf: maps_count must be 1..%d, reps and timeout positive, max_ticks 1..100000\n", MAX_MAPS);
+    return 1;
+  }
+  if (system("command -v timeout >/dev/null 2>&1") != 0) {
+    fprintf(stderr, "Error: GNU timeout is required to run the competition\n");
+    return 1;
+  }
+
   printf("\n");
   printf("═══════════════════════════════════════════════════════════════\n");
   printf("              ROOMBA COMPETITION RUNNER                        \n");
@@ -801,6 +847,10 @@ int main(int argc, char *argv[]) {
   char map_files_buf[100][256];
   int available_maps = get_official_maps(runner_cfg.maps_dir, map_files_buf,
                                          runner_cfg.maps_count);
+  if (available_maps <= 0) {
+    fprintf(stderr, "Error: no usable competition maps in %s; run make first\n", runner_cfg.maps_dir);
+    return 1;
+  }
   printf("  Mapas detectados en '%s': %d\n", runner_cfg.maps_dir,
          available_maps);
   for (int i = 0; i < available_maps; i++) {
@@ -859,6 +909,11 @@ int main(int argc, char *argv[]) {
     }
 
     if (is_team_dir(teams_dir, entry)) {
+      if (team_count >= MAX_TEAMS || strlen(entry->d_name) >= TEAM_NAME_LEN) {
+        fprintf(stderr, "Error: too many teams or team name too long\n");
+        closedir(d);
+        return 1;
+      }
       teams[team_count] = strdup(entry->d_name);
       team_count++;
       printf("  Found team: %s\n", entry->d_name);
@@ -872,7 +927,7 @@ int main(int argc, char *argv[]) {
       printf("(Check if team folder '%s' exists and has main.c)\n",
              single_team);
     }
-    return 0;
+    return 1;
   }
 
   printf("Found %d teams. Starting competition.\n\n", team_count);
@@ -893,12 +948,10 @@ int main(int argc, char *argv[]) {
 
       // Validate logs were created
       validate_team_logs(teams[i],
-                         runner_cfg.maps_count * runner_cfg.reps_per_map);
+                         available_maps * runner_cfg.reps_per_map);
 
       if (runs > 0) {
         successful_teams++;
-        // Consolidate stats
-        consolidate_team_stats(teams_dir, teams[i], stats_file);
       } else {
         printf("  [!] Warning: Team had 0 successful runs\n");
       }
@@ -925,5 +978,5 @@ int main(int argc, char *argv[]) {
     display_ranking(stats_file);
   }
 
-  return 0;
+  return dry_run_mode || successful_teams > 0 ? 0 : 1;
 }

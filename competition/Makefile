@@ -11,10 +11,10 @@ LIB_DIR = lib
 RESULTS_DIR = results
 
 # Default target: build everything
-all: runner score myscore check-lib
+all: runner score myscore lib maps-ready
 
 # Build competition runner
-$(RUNNER): runner.c competition_ext.c simula_comp.c
+$(RUNNER): runner.c
 	$(CC) runner.c $(CFLAGS) -o $(RUNNER)
 	@echo "[OK] Competition runner compiled successfully"
 
@@ -29,8 +29,10 @@ score: score.c ../tools/libscore.o
 
 # Build participant scoring tool (from tools/)
 myscore:
-	@$(MAKE) -C ../tools myscore
+	@$(MAKE) -C ../tools myscore validate
+	@mkdir -p $(LIB_DIR)
 	@cp ../tools/myscore .
+	@cp ../tools/myscore ../tools/scoring.conf $(LIB_DIR)/
 	@echo "[OK] Participant scoring tool copied from tools/"
 
 # Debug build for Scoring with AddressSanitizer
@@ -45,34 +47,53 @@ score-asan: clean
 	@$(MAKE) -C ../tools libscore.o
 	@echo "[OK] Scoring library verified in tools/"
 
-# Check if library exists, warn if not
+# Check if library exists
 check-lib:
 	@if [ ! -f $(LIB_DIR)/simula.o ]; then \
-		echo "[OK] Warning: $(LIB_DIR)/simula.o not found"; \
-		echo "   Run 'make lib' to build it"; \
+		echo "Error: $(LIB_DIR)/simula.o not found; run make"; exit 1; \
 	else \
 		echo "[OK] Competition library exists"; \
 	fi
 
 # Build the competition library from project root
-lib:
-	@echo "Building competition library from project root..."
-	@cd .. && $(MAKE) lib-competition
-	@echo "[OK] Library built: $(LIB_DIR)/simula.o"
-	@echo "Copying participant tools to lib/..."
-	@cp ../tools/myscore $(LIB_DIR)/ 2>/dev/null || echo "Run 'make myscore' first"
-	@cp ../tools/scoring.conf $(LIB_DIR)/ 2>/dev/null || echo "scoring.conf not found"
-	@echo "[OK] Participant tools ready"
+lib: $(LIB_DIR)/simula.o sync-headers
+
+SIM_SOURCES = simula sim_robot sim_visual sim_io sim_world sim_stats
+SIM_OBJECTS = $(addprefix $(LIB_DIR)/build/,$(addsuffix .o,$(SIM_SOURCES)))
+
+$(LIB_DIR)/build/%.o: ../%.c ../simula.h ../simula_internal.h
+	@mkdir -p $(LIB_DIR)/build
+	$(CC) -Wall -Wextra -Wno-unused-result -c $< -o $@
+
+$(LIB_DIR)/simula.o: $(SIM_OBJECTS)
+	$(CC) -r $^ -o $@
+
+../tools/generate: ../tools/generate.c ../sim_world.c ../sim_world_api.c ../sim_world_api.h
+	@$(MAKE) -C ../tools generate
+
+DEFAULT_MAPS = noobs.pgm random1.pgm random3.pgm random5.pgm walls1.pgm walls2.pgm walls3.pgm walls4.pgm
+maps-ready: ../tools/generate
+	@mkdir -p maps
+	@missing=0; for map in $(DEFAULT_MAPS); do [ -f maps/$$map ] || missing=1; done; \
+	if [ $$missing -eq 1 ]; then \
+		tmp=$$(mktemp -d) || exit 1; \
+		trap 'rm -rf "$$tmp"' EXIT HUP INT TERM; \
+		(cd "$$tmp" && "$(abspath ../tools/generate)") || exit 1; \
+		for map in $(DEFAULT_MAPS); do \
+			[ -f maps/$$map ] || cp "$$tmp/maps/$$map" maps/ || exit 1; \
+		done; \
+	fi
 
 # Sync headers from project root
 sync-headers:
 	@echo "Syncing headers from project root..."
+	@mkdir -p $(LIB_DIR)
 	@cp ../simula.h $(LIB_DIR)/
 	@cp ../simula_internal.h $(LIB_DIR)/
 	@echo "[OK] Headers synced"
 
 # Test compile a single team
-test:
+test: lib
 	@if [ -z "$(TEAM)" ]; then \
 		echo "Error: Please specify TEAM=name"; \
 		echo "Example: make test TEAM=team01"; \
@@ -80,12 +101,12 @@ test:
 	fi
 	@echo "Testing compilation for team: $(TEAM)"
 	@cd $(TEAMS_DIR)/$(TEAM) && \
-		gcc -I../../lib main.c ../../lib/simula.o \
-		../../competition_ext.c ../../simula_comp.c -lm -o roomba
+		$(CC) -I../../lib main.c ../../lib/simula.o \
+		../../simula_comp.c -Wl,--wrap=configure -lm -o roomba
 	@echo "[OK] Team $(TEAM) compiled successfully"
 
 # Run the competition
-run: $(RUNNER) check-lib
+run: all
 	@echo "Starting competition..."
 	@mkdir -p $(RESULTS_DIR)
 	./$(RUNNER) $(TEAMS_DIR)
@@ -102,12 +123,8 @@ run-archived: run
 	echo "[OK] Results archived to $$ARCHIVE_DIR"
 
 # Initialize competition environment
-init:
-	@mkdir -p $(TEAMS_DIR) $(LIB_DIR) $(RESULTS_DIR) maps scripts
-	@$(MAKE) lib
-	@$(MAKE) sync-headers
-	@echo "Copying default maps from ../maps/..."
-	@cp ../maps/*.pgm maps/ 2>/dev/null || echo "Warning: No maps found in ../maps/"
+init: all
+	@mkdir -p $(TEAMS_DIR) $(LIB_DIR) $(RESULTS_DIR) maps scripts logs
 	@echo "[OK] Competition environment initialized"
 
 # Clean competition files
@@ -121,6 +138,7 @@ clean:
 # Deep clean: also remove library and results
 clean-all: clean
 	rm -f $(LIB_DIR)/simula.o
+	rm -rf $(LIB_DIR)/build
 	rm -rf $(RESULTS_DIR)/*
 	@echo "[OK] Deep clean completed"
 
@@ -128,7 +146,7 @@ clean-all: clean
 help:
 	@echo "Roomba Competition System - Available targets:"
 	@echo ""
-	@echo "  make              - Build runner, score calculator and check library"
+	@echo "  make              - Build tools and library; prepare default maps"
 	@echo "  make runner       - Build competition runner"
 	@echo "  make score        - Build scoring calculator (organizer)"
 	@echo "  make myscore      - Build scoring tool (participants)"
@@ -162,4 +180,4 @@ help:
 	@echo "  results/   - Competition results by timestamp"
 	@echo "  scripts/   - Auxiliary scripts"
 
-.PHONY: all debug-asan myscore score-asan check-lib lib sync-headers test run run-archived init clean clean-all help
+.PHONY: all debug-asan myscore score-asan check-lib lib sync-headers maps-ready test run run-archived init clean clean-all help

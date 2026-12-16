@@ -6,14 +6,18 @@
  */
 #include "libscore.h"
 #include <math.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_TEAMS 100
-#define MAX_TOTAL_RESULTS (MAX_TEAMS * MAX_MAPS)
-
 // UI Defaults (since libscore ignores display config)
 const int highlight_top = 3;
+
+static int compare_result_teams(const void *a, const void *b) {
+  const map_result_t *ra = a;
+  const map_result_t *rb = b;
+  return strcmp(ra->team_name, rb->team_name);
+}
 
 /**
  * @brief Function to compare teams for sorting
@@ -171,15 +175,9 @@ int main(int argc, char *argv[]) {
   scoring_load_config(config_file, &cfg);
 
   // Load stats via libscore
-  map_result_t *all_results = malloc(sizeof(map_result_t) * MAX_TOTAL_RESULTS);
-  if (!all_results) {
-    fprintf(stderr, "Error: Memory allocation failed\n");
-    return 1;
-  }
-
+  map_result_t *all_results = NULL;
   int result_count = 0;
-  if (!scoring_load_stats(stats_file, all_results, &result_count,
-                          MAX_TOTAL_RESULTS)) {
+  if (!scoring_load_stats_alloc(stats_file, &all_results, &result_count)) {
     fprintf(stderr, "Error loading stats from %s\n", stats_file);
     free(all_results);
     return 1;
@@ -198,41 +196,38 @@ int main(int argc, char *argv[]) {
     scoring_calculate_map(&all_results[i], &cfg);
   }
 
-  // Identify teams
-  char team_names[MAX_TEAMS][TEAM_NAME_LEN];
+  // Sort results by team so each team's complete set is contiguous.
+  qsort(all_results, (size_t)result_count, sizeof(*all_results),
+        compare_result_teams);
   int team_count = 0;
-
   for (int i = 0; i < result_count; i++) {
-    int known = 0;
-    for (int t = 0; t < team_count; t++) {
-      if (strcmp(team_names[t], all_results[i].team_name) == 0) {
-        known = 1;
-        break;
-      }
-    }
-    if (!known && team_count < MAX_TEAMS) {
-      strncpy(team_names[team_count], all_results[i].team_name, TEAM_NAME_LEN);
-      printf("Entrando en carpeta/equipo: %s\n", team_names[team_count]);
+    if (i == 0 || strcmp(all_results[i - 1].team_name,
+                         all_results[i].team_name) != 0) {
       team_count++;
     }
   }
 
-  // Aggregate by team
-  team_score_t teams[MAX_TEAMS];
+  if ((size_t)team_count > SIZE_MAX / sizeof(team_score_t)) {
+    fprintf(stderr, "Error: Team allocation size overflow\n");
+    free(all_results);
+    return 1;
+  }
+  team_score_t *teams = malloc((size_t)team_count * sizeof(*teams));
+  if (!teams) {
+    fprintf(stderr, "Error: Memory allocation failed for teams\n");
+    free(all_results);
+    return 1;
+  }
 
-  for (int t = 0; t < team_count; t++) {
-    map_result_t team_maps[MAX_MAPS];
-    int map_count = 0;
-
-    for (int i = 0; i < result_count; i++) {
-      if (strcmp(all_results[i].team_name, team_names[t]) == 0) {
-        if (map_count < MAX_MAPS) {
-          team_maps[map_count++] = all_results[i];
-        }
-      }
-    }
-
-    scoring_aggregate_team(team_maps, map_count, &teams[t], &cfg);
+  int t = 0;
+  for (int start = 0; start < result_count;) {
+    int end = start + 1;
+    while (end < result_count &&
+           strcmp(all_results[start].team_name, all_results[end].team_name) == 0)
+      end++;
+    printf("Entrando en carpeta/equipo: %s\n", all_results[start].team_name);
+    scoring_aggregate_team(&all_results[start], end - start, &teams[t++], &cfg);
+    start = end;
   }
 
   printf("[OK] Processed %d teams\n", team_count);
@@ -249,5 +244,6 @@ int main(int argc, char *argv[]) {
   }
 
   free(all_results);
+  free(teams);
   return 0;
 }

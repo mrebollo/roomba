@@ -26,7 +26,6 @@
  * CONSTANTS
  * ============================================================================ */
 
-#define MAX_MAPS 100              ///< Maximum maps per team
 #define TEAM_NAME_LEN 64          ///< Maximum team name length
 
 /* ============================================================================
@@ -173,11 +172,16 @@ void scoring_aggregate_team(const map_result_t *results, int count,
  * @param filename CSV file path
  * @param results Output array of results
  * @param count Output count of results
- * @param max_results Maximum results to read
- * @return true on success, false on error
+ * @param max_results Capacity of results; exceeding it is an error
+ * @return true on success, false on error (count is reset to zero)
  */
 bool scoring_load_stats(const char *filename, map_result_t *results, 
                        int *count, int max_results);
+
+/** Load all results; caller frees *results. On failure it is NULL and count is
+ * zero. The maximum representable count is INT_MAX. */
+bool scoring_load_stats_alloc(const char *filename, map_result_t **results,
+                              int *count);
 
 /**
  * @brief Display single team score summary
