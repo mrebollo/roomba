@@ -54,11 +54,15 @@ int main(void) { configure(start, act, 0, 3); run(); return 0; }
             # rmb_awake consumes the first tick.
             self.assertTrue(all(int(row["turn"]) == 39 for row in rows))
             self.assertEqual(len((team / "log.csv").read_text().splitlines()), 41)
+            ranking = (arena / "ranking.txt").read_text()
+            self.assertIn("MEAN PER RECORDED RUN", ranking)
+            self.assertIn("demo", ranking)
+            self.assertIn("160", ranking)
             run("./score", cwd=arena)
             with (arena / "results" / "scores.csv").open() as f:
                 self.assertEqual(next(csv.DictReader(f))["maps"], "160")
 
-            # A missing result must not shift later map indices.
+            # A failed run must leave a zero row so later map indices and the run count stay exact.
             (team / "main.c").write_text('''#include "simula.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -76,8 +80,16 @@ int main(void) {
                             "max_ticks = 5\ntimeout_seconds = 5\n")
             run("./runner", cwd=arena)
             with (arena / "stats.csv").open() as f:
-                self.assertEqual([int(row["map_type"]) for row in csv.DictReader(f)],
-                                 [0, 1, 1])
+                failed_rows = list(csv.DictReader(f))
+            self.assertEqual([int(row["map_type"]) for row in failed_rows],
+                             [0, 0, 1, 1])
+            self.assertEqual([int(row["cell_total"]) > 0 for row in failed_rows],
+                             [True, False, True, True])
+            run("./score", cwd=arena)
+            with (arena / "results" / "scores.csv").open() as f:
+                score_row = next(csv.DictReader(f))
+            self.assertEqual(score_row["maps"], "4")
+            self.assertEqual(score_row["failed"], "1")
 
             (team / "main.c").write_text("int main(void) { for (;;) {} }\n")
             conf.write_text("maps_count = 1\nreps_per_map = 1\n"
@@ -86,6 +98,34 @@ int main(void) {
                                     capture_output=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("1 TIMEOUT", result.stdout)
+
+    def test_summary_uses_means_for_unequal_run_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            source = path / "summary_test.c"
+            source.write_text(f'''#define main runner_main
+#include "{ROOT / "competition/runner.c"}"
+#undef main
+int main(void) {{ display_ranking("stats.csv"); return 0; }}
+''')
+            subprocess.run(["cc", "-Wall", "-Wextra", str(source), "-o",
+                            str(path / "summary_test")], check=True,
+                           capture_output=True, text=True)
+            (path / "stats.csv").write_text(
+                "team,map_type,cell_total,cell_visited,dirt_total,dirt_cleaned,"
+                "bat_total,bat_mean,forward,turn,bumps,clean,load\n"
+                "many,0,100,30,20,6,40,90,4,0,2,6,0\n"
+                "many,0,100,50,20,8,60,90,4,0,4,8,0\n"
+                "few,0,100,60,20,4,80,90,4,0,6,4,0\n"
+                "malformed,row\n")
+            result = subprocess.run([str(path / "summary_test")], cwd=path,
+                                    capture_output=True, text=True, check=True)
+            lines = (path / "ranking.txt").read_text().splitlines()
+            rows = [line.split() for line in lines if line.startswith(("1 ", "2 "))]
+            self.assertEqual(rows, [["1", "few", "1", "60.0", "4.0", "80.0", "6.0"],
+                                    ["2", "many", "2", "40.0", "7.0", "50.0", "3.0"]])
+            self.assertIn("skipping malformed", result.stderr)
+            self.assertIn("Failed runs are recorded as zero rows", result.stdout)
 
 
 if __name__ == "__main__":

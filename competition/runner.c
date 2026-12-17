@@ -142,10 +142,11 @@ void load_runner_config(const char *filename) {
  */
 typedef struct {
   char name[TEAM_NAME_LEN]; ///< Nombre del equipo
-  int total_cells_visited;  ///< Total de celdas visitadas
-  int total_dirt_cleaned;   ///< Total de suciedad limpiada
-  float total_battery_used; ///< Batería total consumida
-  int total_bumps;          ///< Total de colisiones
+  int runs;                 ///< Número de filas válidas de estadísticas
+  double total_cells_visited; ///< Suma de celdas visitadas
+  double total_dirt_cleaned;  ///< Suma de celdas completamente limpiadas
+  double total_battery_used;  ///< Suma de batería consumida
+  double total_bumps;         ///< Suma de colisiones
 } team_result_t;
 
 /**
@@ -417,6 +418,25 @@ int get_official_maps(const char *maps_dir, char map_files[][256],
 }
 
 /**
+ * @brief Registra una ejecución sin estadísticas válidas como fila de cero
+ *
+ * Todos los campos a cero (cell_total = 0 y bat_total = 0) es la marca de
+ * ejecución fallida que reconoce libscore: puntúa cero en todas las métricas
+ * y no concede el bono de completitud.
+ * @param team_name Nombre del equipo
+ * @param map_idx Índice del mapa de la ejecución
+ */
+static void append_failed_run(const char *team_name, int map_idx) {
+  FILE *dest = fopen("stats.csv", "a");
+  if (!dest) {
+    fprintf(stderr, "Error: cannot append failed run to stats.csv\n");
+    return;
+  }
+  fprintf(dest, "%s,%d,0,0,0,0,0,0,0,0,0,0,0\n", team_name, map_idx);
+  fclose(dest);
+}
+
+/**
  * @brief Ejecuta todas las rondas para un equipo
  * @param teams_dir Directorio de equipos
  * @param team_name Nombre del equipo
@@ -529,14 +549,17 @@ int execute_team_rounds(const char *teams_dir, const char *team_name) {
       fflush(exp_log);
     }
 
+    int recorded = 0;
     if (strcmp(status, "success") == 0) {
       successful_runs++;
       FILE *src = fopen(team_stats, "r");
       FILE *dest = fopen("stats.csv", "a");
       if (src && dest && fseek(src, stats_offset, SEEK_SET) == 0) {
         char line[1024];
-        while (fgets(line, sizeof(line), src))
+        while (fgets(line, sizeof(line), src)) {
           fprintf(dest, "%s,%d,%s", team_name, map_idx, line);
+          recorded++;
+        }
       }
       if (src) fclose(src);
       if (dest) fclose(dest);
@@ -547,6 +570,10 @@ int execute_team_rounds(const char *teams_dir, const char *team_name) {
     } else if (strcmp(status, "timeout") == 0) {
       timeouts++;
     }
+
+    // Every planned run must leave a row; without one it counts as zero
+    if (recorded == 0)
+      append_failed_run(team_name, map_idx);
 
     // Limpieza de mapa copiado
     if (available_maps > 0) {
@@ -675,9 +702,12 @@ void calculate_rankings(const char *stats_file, team_result_t results[],
     float bat_total, bat_mean;
     int forward, turn, bumps, clean, load;
 
-    sscanf(line, "%[^,],%d,%d,%d,%d,%d,%f,%f,%d,%d,%d,%d,%d", team_name,
-           &map_type, &cell_total, &cell_visited, &dirt_total, &dirt_cleaned,
-           &bat_total, &bat_mean, &forward, &turn, &bumps, &clean, &load);
+    if (sscanf(line, "%63[^,],%d,%d,%d,%d,%d,%f,%f,%d,%d,%d,%d,%d", team_name,
+               &map_type, &cell_total, &cell_visited, &dirt_total, &dirt_cleaned,
+               &bat_total, &bat_mean, &forward, &turn, &bumps, &clean, &load) != 13) {
+      fprintf(stderr, "Warning: skipping malformed statistics row\n");
+      continue;
+    }
 
     // Find or create team entry
     int team_idx = -1;
@@ -689,15 +719,21 @@ void calculate_rankings(const char *stats_file, team_result_t results[],
     }
 
     if (team_idx == -1) {
+      if (*team_count == MAX_TEAMS) {
+        fprintf(stderr, "Warning: too many teams in statistics\n");
+        break;
+      }
       team_idx = (*team_count)++;
       strcpy(results[team_idx].name, team_name);
+      results[team_idx].runs = 0;
       results[team_idx].total_cells_visited = 0;
       results[team_idx].total_dirt_cleaned = 0;
       results[team_idx].total_battery_used = 0;
       results[team_idx].total_bumps = 0;
     }
 
-    // Accumulate statistics
+    // Accumulate valid rows, then divide by the number of rows for the mean.
+    results[team_idx].runs++;
     results[team_idx].total_cells_visited += cell_visited;
     results[team_idx].total_dirt_cleaned += dirt_cleaned;
     results[team_idx].total_battery_used += bat_total;
@@ -711,13 +747,23 @@ void calculate_rankings(const char *stats_file, team_result_t results[],
  * @brief Función de comparación para ordenar equipos por puntuación
  * @param a Puntero al primer equipo
  * @param b Puntero al segundo equipo
- * @return Diferencia de puntuación (descendente)
+ * @return Orden descendente por media de celdas visitadas
  */
 int compare_teams(const void *a, const void *b) {
   team_result_t *ta = (team_result_t *)a;
   team_result_t *tb = (team_result_t *)b;
-  // Orden descendente por celdas visitadas
-  return tb->total_cells_visited - ta->total_cells_visited;
+  double avg_a = ta->total_cells_visited / ta->runs;
+  double avg_b = tb->total_cells_visited / tb->runs;
+  if (avg_a < avg_b) return 1;
+  if (avg_a > avg_b) return -1;
+  return strcmp(ta->name, tb->name);
+}
+
+static void print_team_average(FILE *out, int rank, const team_result_t *team) {
+  fprintf(out, "%-5d %-15s %6d %9.1f %9.1f %10.1f %9.1f\n", rank,
+          team->name, team->runs, team->total_cells_visited / team->runs,
+          team->total_dirt_cleaned / team->runs,
+          team->total_battery_used / team->runs, team->total_bumps / team->runs);
 }
 
 /**
@@ -735,37 +781,30 @@ void display_ranking(const char *stats_file) {
     return;
   }
 
-  // Sort teams by score
+  // Sort teams by mean visited cells, not by the number of recorded runs.
   qsort(results, team_count, sizeof(team_result_t), compare_teams);
 
   // Display ranking
   printf("\n");
-  printf("═══════════════════════════════════════════════════════════════\n");
-  printf("                    COMPETITION RANKING (TOTALS)                     "
-         "  \n");
-  printf("═══════════════════════════════════════════════════════════════\n");
-  printf("Rank  Team            Cells    Dirt    Battery   Bumps\n");
-  printf("───────────────────────────────────────────────────────────────\n");
+    printf("COMPETITION SUMMARY (MEAN PER RECORDED RUN; SORTED BY CELLS)\n");
+    printf("Rank  Team              Runs     Cells      Dirt    Battery     Bumps\n");
+    printf("----------------------------------------------------------------------\n");
 
   for (int i = 0; i < team_count; i++) {
-    printf("%-5d %-15s %-8d %-8d %-9.1f %-6d\n", i + 1, results[i].name,
-           results[i].total_cells_visited, results[i].total_dirt_cleaned,
-           results[i].total_battery_used, results[i].total_bumps);
+    print_team_average(stdout, i + 1, &results[i]);
   }
 
-  printf("═══════════════════════════════════════════════════════════════\n\n");
+  printf("Failed runs are recorded as zero rows and included in the means.\n\n");
 
   // Save to file
   FILE *fd = fopen("ranking.txt", "w");
   if (fd) {
-    fprintf(fd, "ROOMBA COMPETITION RANKING (TOTALS)\n\n");
-    fprintf(fd, "Rank  Team            Cells    Dirt    Battery   Bumps\n");
-    fprintf(fd,
-            "-----------------------------------------------------------\n");
+    fprintf(fd, "ROOMBA COMPETITION SUMMARY (MEAN PER RECORDED RUN; SORTED BY CELLS)\n");
+    fprintf(fd, "Failed runs are recorded as zero rows and included in the means.\n\n");
+    fprintf(fd, "Rank  Team              Runs     Cells      Dirt    Battery     Bumps\n");
+    fprintf(fd, "----------------------------------------------------------------------\n");
     for (int i = 0; i < team_count; i++) {
-      fprintf(fd, "%-5d %-15s %-8d %-8d %-9.1f %-6d\n", i + 1, results[i].name,
-              results[i].total_cells_visited, results[i].total_dirt_cleaned,
-              results[i].total_battery_used, results[i].total_bumps);
+      print_team_average(fd, i + 1, &results[i]);
     }
     fclose(fd);
     printf("Ranking saved to ranking.txt\n");

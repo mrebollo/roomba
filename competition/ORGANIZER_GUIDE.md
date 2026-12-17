@@ -43,10 +43,10 @@ Cada ejecución de `runner`, incluso con `--test`, reinicializa el `stats.csv` c
 - `logs/<equipo>_map<índice>_run<repetición>.stdout` y `.stderr`: salida por intento. Los índices empiezan en cero.
 - `runner_experiments.log`: registro acumulado de estado y nombre del mapa seleccionado.
 - `teams/<equipo>/stats.csv`: estadísticas locales producidas por el programa. El runner consolida sus filas en `competition/stats.csv`.
-- `ranking.txt` en `competition/`: resumen del propio runner ordenado por celdas, **no** el ranking ponderado.
+- `ranking.txt` en `competition/`: resumen del runner ordenado por media de celdas visitadas. `Runs` indica las ejecuciones registradas; las ejecuciones fallidas cuentan como filas de cero en las medias. **No** es el ranking ponderado.
 - `results/ranking.txt` y, si `generate_csv = yes`, `results/scores.csv`: resultados de `./score`.
 
-Comprueba compilación, número de filas y registros antes de publicar. Una ejecución fallida puede no dejar fila; el CSV no registra estados de proceso. Los cálculos y limitaciones están en [RULES.md](RULES.md).
+Comprueba compilación, número de filas y registros antes de publicar. Cada ejecución fallida deja una fila de ceros; revisa los logs para conocer su causa. Los cálculos y limitaciones están en [RULES.md](RULES.md).
 
 Para evaluar de nuevo un solo equipo, guarda primero el CSV central y después usa `./runner --team=team01`; esto crea un CSV nuevo, no actualiza ni reanuda el anterior. No ejecutes varias instancias simultáneamente sobre los mismos archivos.
 

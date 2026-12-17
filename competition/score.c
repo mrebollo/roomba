@@ -64,6 +64,9 @@ void display_ranking(team_score_t teams[], int team_count,
     if (t->num_crashes > 0) {
       printf("      └─ [!] %d crash(es) detected\n", t->num_crashes);
     }
+    if (t->num_failed > 0) {
+      printf("      └─ [!] %d failed run(s) scored as zero\n", t->num_failed);
+    }
   }
 
   printf("═════════════════════════════════════════════════════════════════════"
@@ -123,6 +126,9 @@ void save_ranking_txt(team_score_t teams[], int team_count,
     if (t->num_crashes > 0) {
       fprintf(f, "      Warning: %d crash(es) detected\n", t->num_crashes);
     }
+    if (t->num_failed > 0) {
+      fprintf(f, "      Warning: %d failed run(s) scored as zero\n", t->num_failed);
+    }
   }
 
   fclose(f);
@@ -140,14 +146,14 @@ void save_scores_csv(team_score_t teams[], int team_count) {
   }
 
   fprintf(f, "rank,team,total_score,coverage,dirt_efficiency,battery_"
-             "conservation,movement_quality,consistency,maps,crashes\n");
+             "conservation,movement_quality,consistency,maps,crashes,failed\n");
 
   for (int i = 0; i < team_count; i++) {
     team_score_t *t = &teams[i];
-    fprintf(f, "%d,%s,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d\n", i + 1, t->name,
+    fprintf(f, "%d,%s,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d\n", i + 1, t->name,
             t->total_score, t->avg_coverage, t->avg_dirt_efficiency,
             t->avg_battery_conservation, t->avg_movement_quality,
-            t->consistency_score, t->num_maps, t->num_crashes);
+            t->consistency_score, t->num_maps, t->num_crashes, t->num_failed);
   }
 
   fclose(f);

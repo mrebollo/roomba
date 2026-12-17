@@ -249,6 +249,7 @@ void scoring_aggregate_team(const map_result_t *results, int count,
 
   team_score->num_maps = count;
   team_score->num_crashes = 0;
+  team_score->num_failed = 0;
 
   // Accumulate scores
   float sum_coverage = 0.0f;
@@ -261,6 +262,11 @@ void scoring_aggregate_team(const map_result_t *results, int count,
     sum_dirt_eff += results[i].dirt_efficiency;
     sum_bat_cons += results[i].battery_conservation;
     sum_movement += results[i].movement_quality;
+
+    // Failed run marker: no map and no battery data (scores zero above)
+    if (results[i].cell_total == 0 && results[i].bat_total == 0.0f) {
+      team_score->num_failed++;
+    }
 
     // Check for crashes (detect via bat_total = 0 or similar indicator)
     if (results[i].cell_visited == 0 && results[i].bat_total > 0) {
@@ -308,7 +314,7 @@ void scoring_aggregate_team(const map_result_t *results, int count,
            (config->weight_movement_quality / 100.0f));
 
   // Apply bonuses and penalties
-  if (team_score->num_crashes == 0) {
+  if (team_score->num_crashes == 0 && team_score->num_failed == 0) {
     team_score->total_score += config->completion_bonus;
   } else {
     team_score->total_score -= team_score->num_crashes * config->crash_penalty;
@@ -501,11 +507,17 @@ void scoring_display_team(const team_score_t *team,
   printf("\n");
   printf("  Bonuses/Penalties:\n");
 
-  if (team->num_crashes == 0) {
+  if (team->num_crashes == 0 && team->num_failed == 0) {
     printf("    ✓ Completion bonus: +%.0f\n", config->completion_bonus);
   } else {
-    printf("    ✗ Crash penalty: -%.0f\n",
-           team->num_crashes * config->crash_penalty);
+    if (team->num_crashes > 0) {
+      printf("    ✗ Crash penalty: -%.0f\n",
+             team->num_crashes * config->crash_penalty);
+    }
+    if (team->num_failed > 0) {
+      printf("    ✗ No completion bonus: %d failed run(s) scored as zero\n",
+             team->num_failed);
+    }
   }
 
   if (team->avg_movement_quality >= config->movement_quality_threshold) {
@@ -520,6 +532,9 @@ void scoring_display_team(const team_score_t *team,
   printf("  Statistics:\n");
   printf("    Maps executed:      %d\n", team->num_maps);
   printf("    Crashes:            %d\n", team->num_crashes);
+  if (team->num_failed > 0) {
+    printf("    Failed runs:        %d\n", team->num_failed);
+  }
   printf("    Consistency:        %.1f\n", team->consistency_score);
   printf("\n");
   printf("═════════════════════════════════════════════════════════════════════"

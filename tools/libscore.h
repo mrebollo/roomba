@@ -111,8 +111,9 @@ typedef struct {
     float consistency_score;        ///< Consistency metric (1/stddev)
     
     // Metadata
-    int num_maps;                   ///< Number of maps executed
-    int num_crashes;                ///< Number of crashes
+    int num_maps;                   ///< Number of maps executed (rows included)
+    int num_crashes;                ///< Number of crashes (heuristic)
+    int num_failed;                 ///< Failed runs recorded as zero rows
 } team_score_t;
 
 /* ============================================================================
@@ -149,7 +150,9 @@ void scoring_calculate_map(map_result_t *result, const scoring_config_t *config)
  * @brief Aggregate multiple map results into team score
  * 
  * Calculates weighted average of all metrics, applies bonuses/penalties:
- * - Completion bonus: +N if zero crashes
+ * - Failed runs: a row with cell_total == 0 and bat_total == 0 is a failed
+ *   run; it scores zero in every metric and removes the completion bonus
+ * - Completion bonus: +N if zero crashes and zero failed runs
  * - Low bumps bonus: +N if movement > threshold
  * - Crash penalty: -N per crash
  * - Consistency: Based on standard deviation
